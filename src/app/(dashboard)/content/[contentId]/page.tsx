@@ -1,6 +1,12 @@
+import nextDynamic from "next/dynamic";
 import { notFound } from "next/navigation";
-import { ContentDetailClient } from "@/components/features/content/ContentDetailClient";
+import { DetailPageSkeleton } from "@/components/ui/PageSkeletons";
 import { requireSession } from "@/server/auth/session";
+
+const ContentDetailClient = nextDynamic(
+  () => import("@/components/features/content/ContentDetailClient").then((m) => m.ContentDetailClient),
+  { loading: () => <DetailPageSkeleton /> },
+);
 import { orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";
 import type { ContentItemDoc, MemberDoc, PublicationDoc } from "@/types/domain";

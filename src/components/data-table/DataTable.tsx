@@ -1,4 +1,11 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  DEFAULT_TABLE_PAGE_SIZE,
+  nextVisibleCount,
+  sliceVisibleRows,
+} from "@/lib/utils/pagination";
 
 export interface ColumnDef<T> {
   key: string;
@@ -14,6 +21,7 @@ export function DataTable<T>({
   emptyTitle = "No records found",
   emptyDescription = "Adjust filters or create a new record to get started.",
   emptyAction,
+  pageSize = DEFAULT_TABLE_PAGE_SIZE,
 }: {
   rows: T[];
   columns: ColumnDef<T>[];
@@ -21,7 +29,35 @@ export function DataTable<T>({
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
+  pageSize?: number;
 }) {
+  const initialSize = pageSize > 0 ? pageSize : rows.length;
+  const [visibleCount, setVisibleCount] = useState<number>(initialSize);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const { visibleRows, remainingCount, effectiveVisibleCount } = sliceVisibleRows(
+    rows,
+    pageSize > 0 ? visibleCount : rows.length,
+  );
+
+  useEffect(() => {
+    if (remainingCount <= 0 || pageSize <= 0) return;
+    const target = sentinelRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleCount((prev) => nextVisibleCount(prev, pageSize, rows.length));
+        }
+      },
+      { rootMargin: "160px" },
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [remainingCount, pageSize, rows.length]);
+
   if (rows.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white px-6 py-12 text-center shadow-2xs">
@@ -51,7 +87,7 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)]">
-            {rows.map((row) => (
+            {visibleRows.map((row) => (
               <tr key={rowKey(row)} className="transition-colors hover:bg-slate-50/80">
                 {columns.map((col) => (
                   <td
@@ -66,6 +102,35 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
+
+      {remainingCount > 0 ? (
+        <div
+          ref={sentinelRef}
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs text-[var(--text-muted)]"
+        >
+          <span className="tabular-nums">
+            Showing {effectiveVisibleCount} of {rows.length} rows
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setVisibleCount((prev) => nextVisibleCount(prev, pageSize, rows.length))
+              }
+              className="rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Load {Math.min(pageSize, remainingCount)} more
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibleCount(rows.length)}
+              className="rounded-md px-2 py-1 text-[11px] font-medium text-[var(--tcu-blue)] hover:underline"
+            >
+              Show all
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

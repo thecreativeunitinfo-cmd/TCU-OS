@@ -1,5 +1,11 @@
-import { ContentWorkspaceClient } from "@/components/features/content/ContentWorkspaceClient";
+import nextDynamic from "next/dynamic";
+import { WorkspaceListSkeleton } from "@/components/ui/PageSkeletons";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
+
+const ContentWorkspaceClient = nextDynamic(
+  () => import("@/components/features/content/ContentWorkspaceClient").then((m) => m.ContentWorkspaceClient),
+  { loading: () => <WorkspaceListSkeleton kpis={4} /> },
+);
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";

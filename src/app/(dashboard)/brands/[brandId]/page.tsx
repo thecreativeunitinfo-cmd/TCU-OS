@@ -1,6 +1,12 @@
+import nextDynamic from "next/dynamic";
 import { notFound } from "next/navigation";
-import { BrandDetailClient } from "@/components/features/brands/BrandDetailClient";
+import { DetailPageSkeleton } from "@/components/ui/PageSkeletons";
 import { getTodayIsoDate } from "@/lib/dates/ist";
+
+const BrandDetailClient = nextDynamic(
+  () => import("@/components/features/brands/BrandDetailClient").then((m) => m.BrandDetailClient),
+  { loading: () => <DetailPageSkeleton /> },
+);
 import { requireSession } from "@/server/auth/session";
 import { orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";

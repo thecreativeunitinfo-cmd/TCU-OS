@@ -1,5 +1,11 @@
-import { TeamDirectoryClient } from "@/components/features/team/TeamDirectoryClient";
+import nextDynamic from "next/dynamic";
+import { WorkspaceListSkeleton } from "@/components/ui/PageSkeletons";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
+
+const TeamDirectoryClient = nextDynamic(
+  () => import("@/components/features/team/TeamDirectoryClient").then((m) => m.TeamDirectoryClient),
+  { loading: () => <WorkspaceListSkeleton kpis={0} /> },
+);
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { canAccessRecord } from "@/server/permissions/rbac";

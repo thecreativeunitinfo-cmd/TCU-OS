@@ -1,9 +1,15 @@
-import { BrandDirectoryClient } from "@/components/features/brands/BrandDirectoryClient";
+import nextDynamic from "next/dynamic";
+import { WorkspaceListSkeleton } from "@/components/ui/PageSkeletons";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";
 import type { BrandDoc } from "@/types/domain";
+
+const BrandDirectoryClient = nextDynamic(
+  () => import("@/components/features/brands/BrandDirectoryClient").then((m) => m.BrandDirectoryClient),
+  { loading: () => <WorkspaceListSkeleton kpis={0} /> },
+);
 
 export default async function BrandsPage({
   searchParams,
