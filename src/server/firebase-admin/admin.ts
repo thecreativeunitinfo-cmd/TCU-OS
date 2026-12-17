@@ -2,8 +2,13 @@ import "server-only";
 
 import { cert, getApp, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type Auth } from "firebase-admin/auth";
-import { getFirestore, type CollectionReference, type DocumentReference, type Firestore } from "firebase-admin/firestore";
-import { getStorage, type Storage } from "firebase-admin/storage";
+import {
+  getFirestore,
+  initializeFirestore,
+  type CollectionReference,
+  type DocumentReference,
+  type Firestore,
+} from "firebase-admin/firestore";
 import { DEFAULT_ORG_ID } from "@/types/domain";
 
 function getProjectId(): string {
@@ -48,12 +53,18 @@ export function getAdminAuth(): Auth {
   return getAuth(getAdminApp());
 }
 
-export function getAdminDb(): Firestore {
-  return getFirestore(getAdminApp());
-}
+let cachedDb: Firestore | null = null;
 
-export function getAdminStorage(): Storage {
-  return getStorage(getAdminApp());
+export function getAdminDb(): Firestore {
+  if (cachedDb) return cachedDb;
+  const app = getAdminApp();
+  try {
+    // preferRest ensures Firestore works cleanly in Cloudflare Workers / OpenNext without gRPC.
+    cachedDb = initializeFirestore(app, { preferRest: true });
+  } catch {
+    cachedDb = getFirestore(app);
+  }
+  return cachedDb;
 }
 
 export function getOrgId(): string {
