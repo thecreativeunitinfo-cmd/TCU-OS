@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalDecisionSchema,
+  createBrandPackageSchema,
   createBrandSchema,
+  createDeliverablePlanSchema,
+  createInvitationSchema,
   createInvoiceSchema,
   createShootSchema,
   createTaskSchema,
@@ -98,6 +101,46 @@ describe("Zod validation schemas", () => {
         email: "Member@TheCreativeUnit.in",
         password: "strong-password-123",
         displayName: "Team Member",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("enforces periodEnd >= periodStart on deliverable plans and brand packages", () => {
+    expect(
+      createDeliverablePlanSchema.safeParse({
+        brandId: "BR01",
+        periodStart: "2026-12-31",
+        periodEnd: "2026-12-01",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createBrandPackageSchema.safeParse({
+        packageName: "Growth",
+        effectiveFrom: "2026-12-01",
+        effectiveTo: "2026-11-30",
+        feePaise: 4500000,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("accepts FREELANCER invitations and FREELANCE brand engagements", () => {
+    expect(
+      createInvitationSchema.safeParse({
+        email: "editor@freelance.in",
+        displayName: "Freelance Editor",
+        role: "FREELANCER",
+        employmentType: "FREELANCE",
+        specialty: "Reels Editor",
+        assignedBrandIds: ["BR01"],
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createBrandSchema.safeParse({
+        brandCode: "BR20",
+        name: "One-Off Shoot Brand",
+        engagementType: "FREELANCE",
       }).success,
     ).toBe(true);
   });

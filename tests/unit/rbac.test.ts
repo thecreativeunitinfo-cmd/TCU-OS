@@ -59,4 +59,21 @@ describe("RBAC permission matrix", () => {
     expect(canAccessRecord(ops, "invoices", "update")).toBe(true);
     expect(canAccessRecord(ops, "brands", "delete", "BR01")).toBe(false);
   });
+
+  it("scopes FREELANCER role strictly to assigned brands/tasks and blocks finance/admin", () => {
+    const freelancer = makeMember({
+      role: "FREELANCER",
+      employmentType: "FREELANCE",
+      specialty: "Video Editor",
+      assignedBrandIds: ["BR01"],
+    });
+    expect(canAccessRecord(freelancer, "brands", "read", "BR01")).toBe(true);
+    expect(canAccessRecord(freelancer, "brands", "read", "BR02")).toBe(false);
+    expect(canAccessRecord(freelancer, "tasks", "update", "BR01")).toBe(true);
+    expect(canAccessRecord(freelancer, "approvals", "create", "BR01")).toBe(true);
+    expect(canAccessRecord(freelancer, "invoices", "read", "BR01")).toBe(false);
+    expect(canAccessRecord(freelancer, "expenses", "read")).toBe(false);
+    expect(canAccessRecord(freelancer, "users", "read")).toBe(false);
+    expect(canAccessRecord(freelancer, "communications", "read", "BR01")).toBe(false);
+  });
 });
