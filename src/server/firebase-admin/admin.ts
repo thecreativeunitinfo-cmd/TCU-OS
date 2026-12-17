@@ -10,7 +10,7 @@ function getProjectId(): string {
   return (
     process.env.FIREBASE_PROJECT_ID ||
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ||
-    "tcu-agency-os-dev"
+    "tcu-os"
   );
 }
 

@@ -17,7 +17,7 @@ const anton = Anton({
 });
 
 export const metadata: Metadata = {
-  title: "TCU Agency OS — The Creative Unit",
+  title: "TCU-OS — The Creative Unit",
   description: "Internal agency operations platform for The Creative Unit",
 };
 

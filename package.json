@@ -1,8 +1,8 @@
 {
-  "name": "tcu-agency-os",
+  "name": "tcu-os",
   "version": "0.1.0",
   "private": true,
-  "description": "TCU Agency OS — Internal multi-brand agency operations platform (Next.js + Firebase NoSQL)",
+  "description": "TCU-OS — Internal multi-brand agency operations platform (Next.js + Firebase NoSQL)",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

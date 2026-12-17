@@ -103,7 +103,7 @@ export function AppShell({
             />
           </Link>
           <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-slate-300">
-            Agency OS
+            TCU-OS
           </div>
         </div>
         <div className="tcu-accent-strip" />
@@ -176,7 +176,7 @@ export function AppShell({
             </div>
           </div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
-            TCU Agency OS
+            TCU-OS
           </div>
         </header>
 

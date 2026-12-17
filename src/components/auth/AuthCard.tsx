@@ -25,7 +25,7 @@ export function AuthCard({
             className="h-auto w-40"
           />
           <p className="mt-2 text-xs text-slate-300">
-            Agency OS · Internal Operations Workspace
+            TCU-OS · Internal Operations Workspace
           </p>
         </div>
         <div className="tcu-accent-strip" />
