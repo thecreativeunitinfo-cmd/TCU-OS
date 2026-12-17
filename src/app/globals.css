@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  /* TCU Brand Tokens (The Creative Unit) */
+  --tcu-navy: #00112c;
+  --tcu-blue: #0466d1;
+  --tcu-lime: #b0fb24;
+  --tcu-magenta: #ee00ae;
+  --tcu-grey: #555555;
+  --tcu-stack-orange: #f06522;
+  --tcu-stack-red: #ff0101;
+  --tcu-stack-teal: #7dcdcb;
+  --tcu-stack-yellow: #ead51b;
+  --tcu-stack-purple: #c600ee;
+
+  /* Operational Workspace Surfaces */
+  --bg-canvas: #f6f7f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f0f2f5;
+  --border-subtle: #e2e6ed;
+  --border-strong: #cbd2dd;
+  --text-primary: #00112c;
+  --text-secondary: #555555;
+  --text-muted: #6b7280;
+  --primary: #00112c;
+  --primary-accent: #0466d1;
+  --focus-ring: #0466d1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.font-display {
+  font-family: var(--font-display), "Impact", sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tcu-accent-strip {
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--tcu-lime) 0%,
+    var(--tcu-lime) 33.33%,
+    var(--tcu-blue) 33.33%,
+    var(--tcu-blue) 66.66%,
+    var(--tcu-magenta) 66.66%,
+    var(--tcu-magenta) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
