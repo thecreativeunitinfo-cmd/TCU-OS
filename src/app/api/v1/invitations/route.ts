@@ -59,6 +59,8 @@ export async function POST(req: NextRequest) {
       email: input.email,
       displayName: input.displayName,
       role: input.role,
+      employmentType: input.employmentType,
+      ...(input.specialty ? { specialty: input.specialty } : {}),
       assignedBrandIds: input.assignedBrandIds,
       permissions: input.permissions,
       status: "PENDING",

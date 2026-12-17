@@ -32,9 +32,20 @@ export async function PATCH(
 
       const next: MemberDoc = {
         ...existing,
-        ...input,
+        role: input.role ?? existing.role,
+        employmentType: input.employmentType ?? existing.employmentType,
+        assignedBrandIds: input.assignedBrandIds ?? existing.assignedBrandIds,
+        permissions: input.permissions ?? existing.permissions,
+        isActive: input.isActive ?? existing.isActive,
+        displayName: input.displayName ?? existing.displayName,
+        ...(input.specialty === null
+          ? {}
+          : { specialty: input.specialty ?? existing.specialty }),
         updatedAt: new Date().toISOString(),
       };
+      if (input.specialty === null) {
+        delete next.specialty;
+      }
 
       tx.set(memberRef, next);
       await recordAuditEvent({

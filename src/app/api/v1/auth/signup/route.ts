@@ -71,6 +71,8 @@ export async function POST(req: NextRequest) {
       displayName: resolvedName,
       email: input.email,
       role: invite.role,
+      employmentType: invite.employmentType ?? (invite.role === "FREELANCER" ? "FREELANCE" : "IN_HOUSE"),
+      ...(invite.specialty ? { specialty: invite.specialty } : {}),
       assignedBrandIds: invite.assignedBrandIds ?? [],
       permissions: invite.permissions ?? [],
       isActive: true,
