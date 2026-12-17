@@ -4,8 +4,11 @@ node_modules/
 .pnp.*
 tsconfig.tsbuildinfo
 
-# Next.js
+# Next.js / Cloudflare OpenNext
 .next/
+.open-next/
+.wrangler/
+.dev.vars
 out/
 build/
 next-env.d.ts
