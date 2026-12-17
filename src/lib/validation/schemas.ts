@@ -12,6 +12,7 @@ import {
   DEFAULT_TIMEZONE,
   DELIVERABLE_COUNTING_RULES,
   EXPENSE_STATUSES,
+  FILE_CATEGORIES,
   PENDING_PARTIES,
   PLATFORMS,
   PRIORITIES,
@@ -279,4 +280,18 @@ export const createCommunicationSchema = z.object({
   pendingFrom: z.enum(PENDING_PARTIES).default("NONE"),
   followUpAt: isoTimestampSchema.optional(),
   status: z.enum(COMMUNICATION_STATUSES).default("OPEN"),
+});
+
+export const fileUploadUrlSchema = z.object({
+  filename: z.string().trim().min(1).max(200),
+  mimeType: z.string().trim().min(3).max(120),
+  sizeBytes: z.number().int().positive().max(50 * 1024 * 1024),
+  category: z.enum(FILE_CATEGORIES),
+  relatedEntityType: z.enum(["brand", "content", "shoot", "approval", "invoice", "expense"]),
+  relatedEntityId: z.string().trim().min(1).max(120),
+  brandId: z.string().trim().min(1).max(60).optional(),
+});
+
+export const fileCompleteSchema = z.object({
+  fileId: z.string().trim().min(1).max(120),
 });

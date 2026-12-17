@@ -118,6 +118,35 @@ export type PendingParty = (typeof PENDING_PARTIES)[number];
 export const COMMUNICATION_STATUSES = ["OPEN", "FOLLOW_UP", "RESOLVED"] as const;
 export type CommunicationStatus = (typeof COMMUNICATION_STATUSES)[number];
 
+export const FILE_CATEGORIES = [
+  "logos",
+  "briefs",
+  "drafts",
+  "finals",
+  "invoices",
+  "receipts",
+] as const;
+export type FileCategory = (typeof FILE_CATEGORIES)[number];
+
+export interface FileAssetDoc {
+  id: string;
+  organizationId: string;
+  brandId?: string;
+  storageKey: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  category: FileCategory;
+  relatedEntityType: string;
+  relatedEntityId: string;
+  uploadedById: string;
+  status: "PENDING" | "READY" | "ARCHIVED";
+  schemaVersion: number;
+  archivedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface OrganizationDoc {
   id: string;
   name: string;
