@@ -5,7 +5,14 @@ export default function EditingPage() {
     <ModulePlaceholder
       title="Editing Queue"
       phase="Phase 3"
-      description="Editor assignment queues, draft asset uploads, and revision tracking."
+      description="Editor assignment queues, draft asset uploads via R2, and revision tracking."
+      capabilities={[
+        "My Queue & cross-brand overdue filters",
+        "Draft uploads to Cloudflare R2 (presigned URLs)",
+        "Revision counter & status transitions",
+        "Direct submission to Internal Review",
+      ]}
+      collections={["productionTasks", "contentItems", "fileAssets"]}
     />
   );
 }

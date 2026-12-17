@@ -1,22 +1,37 @@
-import { DataTable, type ColumnDef } from "@/components/data-table/DataTable";
-import { StatusBadge } from "@/components/domain/StatusBadge";
-import { PageHeader } from "@/components/layout/PageHeader";
+import { TeamDirectoryClient } from "@/components/features/team/TeamDirectoryClient";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { canAccessRecord } from "@/server/permissions/rbac";
-import type { MemberDoc } from "@/types/domain";
+import type { InvitationDoc, MemberDoc } from "@/types/domain";
 
-export default async function TeamPage() {
+export default async function TeamPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const ctx = await requireSession();
   const canListAll = canAccessRecord(ctx.member, "users", "read");
+  const canInvite = canAccessRecord(ctx.member, "users", "create");
+  const sp = await searchParams;
+  const openInviteByDefault = sp.invite === "1";
 
   let members: MemberDoc[] = [ctx.member];
+  let invitations: InvitationDoc[] = [];
+
   if (canListAll) {
     try {
-      const snap = await orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get();
-      if (!snap.empty) {
-        members = snap.docs.map((d) => d.data() as MemberDoc);
+      const [memberSnap, inviteSnap] = await Promise.all([
+        orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get(),
+        canInvite
+          ? orgCollection("invitations", ctx.orgId).orderBy("createdAt", "desc").get()
+          : Promise.resolve(null),
+      ]);
+      if (!memberSnap.empty) {
+        members = memberSnap.docs.map((d) => d.data() as MemberDoc);
+      }
+      if (inviteSnap && !inviteSnap.empty) {
+        invitations = inviteSnap.docs.map((d) => d.data() as InvitationDoc);
       }
     } catch (err) {
       if (!isAuthTemporarilyDisabled()) {
@@ -25,46 +40,12 @@ export default async function TeamPage() {
     }
   }
 
-  const columns: ColumnDef<MemberDoc>[] = [
-    {
-      key: "displayName",
-      header: "Name",
-      render: (m) => <span className="font-medium text-[var(--text-primary)]">{m.displayName}</span>,
-    },
-    {
-      key: "email",
-      header: "Email",
-      render: (m) => <span className="text-[var(--text-secondary)]">{m.email}</span>,
-    },
-    {
-      key: "role",
-      header: "Role",
-      render: (m) => <span className="text-xs font-medium">{m.role.replaceAll("_", " ")}</span>,
-    },
-    {
-      key: "assignedBrandIds",
-      header: "Assigned Brands",
-      render: (m) =>
-        m.assignedBrandIds.length > 0 ? (
-          <span className="font-mono text-xs">{m.assignedBrandIds.join(", ")}</span>
-        ) : (
-          <span className="text-xs text-[var(--text-muted)]">All / Policy</span>
-        ),
-    },
-    {
-      key: "isActive",
-      header: "Status",
-      render: (m) => <StatusBadge status={m.isActive ? "ACTIVE" : "ARCHIVED"} />,
-    },
-  ];
-
   return (
-    <div>
-      <PageHeader
-        title="Team & Access"
-        description="Internal TCU team memberships, RBAC roles, and assigned brands."
-      />
-      <DataTable rows={members} columns={columns} rowKey={(m) => m.uid} />
-    </div>
+    <TeamDirectoryClient
+      initialMembers={members}
+      initialInvitations={invitations}
+      canInvite={canInvite}
+      openInviteByDefault={openInviteByDefault}
+    />
   );
 }
