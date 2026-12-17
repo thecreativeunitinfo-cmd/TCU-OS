@@ -263,6 +263,106 @@ export interface PublicationDoc {
   updatedAt: string;
 }
 
+export interface ShootCrewMember {
+  uid: string;
+  name: string;
+  responsibility: string;
+}
+
+export interface ShootDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  title: string;
+  shootType: ShootType;
+  startsAt: string;
+  endsAt: string;
+  timezone: string;
+  location: string;
+  status: ShootStatus;
+  shotList: string[];
+  props: string[];
+  crew: ShootCrewMember[];
+  contentIds: string[];
+  rawFootage?: {
+    driveUrl?: string;
+    notes?: string;
+    handoffAt?: string;
+    handoffById?: string;
+  };
+  notes?: string;
+  createdById: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductionTaskDoc {
+  id: string;
+  organizationId: string;
+  brandId?: string;
+  brandName?: string;
+  contentId?: string;
+  contentTitle?: string;
+  shootId?: string;
+  title: string;
+  description: string;
+  taskType: string;
+  assigneeId?: string;
+  assigneeName?: string;
+  createdById: string;
+  status: TaskStatus;
+  blockerReason?: string;
+  priority: Priority;
+  startDate?: string;
+  dueAt?: string;
+  completedAt?: string;
+  completedById?: string;
+  estimatedMinutes?: number;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApprovalDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  contentId: string;
+  contentTitle: string;
+  reviewType: ApprovalReviewType;
+  reviewerId?: string;
+  reviewerName?: string;
+  status: ApprovalStatus;
+  submittedById: string;
+  submittedByName?: string;
+  submittedAt: string;
+  decidedById?: string;
+  decidedAt?: string;
+  revisionNumber: number;
+  draftFileId?: string;
+  finalFileId?: string;
+  draftUrl?: string;
+  finalUrl?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApprovalFeedbackDoc {
+  id: string;
+  organizationId: string;
+  approvalId: string;
+  contentId: string;
+  authorId: string;
+  authorName: string;
+  decision?: ApprovalStatus;
+  body: string;
+  createdAt: string;
+}
+
 export interface OrganizationDoc {
   id: string;
   name: string;

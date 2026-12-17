@@ -398,3 +398,62 @@ export const updateDeliverablePlanSchema = z
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one deliverable plan field must be provided.",
   });
+
+export const updateShootSchema = z
+  .object({
+    title: z.string().trim().min(2).max(200).optional(),
+    shootType: z.enum(SHOOT_TYPES).optional(),
+    startsAt: isoTimestampSchema.optional(),
+    endsAt: isoTimestampSchema.optional(),
+    timezone: z.string().trim().min(1).optional(),
+    location: z.string().trim().min(2).max(300).optional(),
+    status: z.enum(SHOOT_STATUSES).optional(),
+    shotList: z.array(z.string().trim().min(1).max(300)).max(100).optional(),
+    props: z.array(z.string().trim().min(1).max(200)).max(50).optional(),
+    crew: z
+      .array(
+        z.object({
+          uid: z.string().trim().min(1),
+          name: z.string().trim().min(1).max(120),
+          responsibility: z.string().trim().min(1).max(120),
+        }),
+      )
+      .max(25)
+      .optional(),
+    contentIds: z.array(z.string().trim().min(1)).max(50).optional(),
+    rawFootage: z
+      .object({
+        driveUrl: z.string().url().optional().or(z.literal("")),
+        notes: z.string().trim().max(1000).optional(),
+      })
+      .optional(),
+    notes: z.string().trim().max(4000).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one shoot field must be provided.",
+  });
+
+export const updateTaskSchema = z
+  .object({
+    title: z.string().trim().min(2).max(200).optional(),
+    description: z.string().trim().max(4000).optional(),
+    taskType: z.string().trim().min(2).max(60).optional(),
+    assigneeId: z.string().trim().min(1).nullable().optional(),
+    status: z.enum(TASK_STATUSES).optional(),
+    blockerReason: z.string().trim().max(500).nullable().optional(),
+    priority: z.enum(PRIORITIES).optional(),
+    startDate: isoDateSchema.nullable().optional(),
+    dueAt: isoTimestampSchema.nullable().optional(),
+    estimatedMinutes: z.number().int().positive().max(10000).nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one task field must be provided.",
+  })
+  .refine((val) => val.status !== "BLOCKED" || Boolean(val.blockerReason?.trim()), {
+    message: "Blocked tasks require a blockerReason.",
+    path: ["blockerReason"],
+  });
+
+export const createApprovalFeedbackSchema = z.object({
+  body: z.string().trim().min(1).max(4000),
+});
