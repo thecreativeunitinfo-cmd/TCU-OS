@@ -3,6 +3,7 @@
 :root {
   /* TCU Brand Tokens (The Creative Unit) */
   --tcu-navy: #00112c;
+  --tcu-navy-hover: #0a234d;
   --tcu-blue: #0466d1;
   --tcu-lime: #b0fb24;
   --tcu-magenta: #ee00ae;
@@ -14,13 +15,13 @@
   --tcu-stack-purple: #c600ee;
 
   /* Operational Workspace Surfaces */
-  --bg-canvas: #f6f7f9;
+  --bg-canvas: #f5f7fa;
   --bg-surface: #ffffff;
-  --bg-subtle: #f0f2f5;
-  --border-subtle: #e2e6ed;
-  --border-strong: #cbd2dd;
+  --bg-subtle: #eef2f6;
+  --border-subtle: #e2e7ef;
+  --border-strong: #c8d1df;
   --text-primary: #00112c;
-  --text-secondary: #555555;
+  --text-secondary: #4b5563;
   --text-muted: #6b7280;
   --primary: #00112c;
   --primary-accent: #0466d1;
