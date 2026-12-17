@@ -13,7 +13,7 @@
 | **Backend Boundary** | Next.js Route Handlers / Server Actions + Firebase Admin SDK + Zod validation + Cloud Functions / Cloud Scheduler | [ARCHITECTURE.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/ARCHITECTURE.md) |
 | **Database** | Cloud Firestore (Native mode, NoSQL) scoped under `organizations/{orgId}/...` | [DATABASE_SCHEMA.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/DATABASE_SCHEMA.md) |
 | **Auth & RBAC** | Firebase Authentication (invitation-only) + HTTP-only session cookies + `organizations/{orgId}/members/{uid}` + deny-by-default Security Rules | [AUTH_RBAC.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/AUTH_RBAC.md) |
-| **File Storage** | Firebase Cloud Storage (private bucket, short-lived signed URLs, MIME/size rules) + external drive links for large raw footage | [SECURITY_PRIVACY.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/SECURITY_PRIVACY.md) |
+| **File Storage** | Cloudflare R2 (private S3-compatible bucket, short-lived presigned URLs via `/api/v1/files/*`, MIME/size rules) + external drive links for large raw footage | [SECURITY_PRIVACY.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/SECURITY_PRIVACY.md) |
 | **Currency & Time** | Integer paise (`amountPaise`) with explicit ISO currency (`INR`), UTC Firestore `Timestamp`, `YYYY-MM-DD` date strings, `Asia/Kolkata` display | [DATABASE_SCHEMA.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/DATABASE_SCHEMA.md) |
 
 ---
