@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+tsconfig.tsbuildinfo
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Environment & Secrets
+.env
+.env*.local
+*.pem
+service-account*.json
+
+# Firebase Emulators & Debug Logs
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubsub-debug.log
+storage-debug.log
+
+# Archives & IDE
+*.zip
+.DS_Store
+Thumbs.db
+coverage/
+playwright-report/
+test-results/

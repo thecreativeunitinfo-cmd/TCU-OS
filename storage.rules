@@ -1,0 +1,40 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Deny all access by default.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isActiveMember(orgId) {
+      return request.auth != null &&
+        firestore.exists(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid)) &&
+        firestore.get(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data.isActive == true;
+    }
+
+    function canAccessBrand(orgId, brandId) {
+      let member = firestore.get(/databases/(default)/documents/organizations/$(orgId)/members/$(request.auth.uid)).data;
+      return isActiveMember(orgId) && (
+        member.role in ['OWNER', 'ADMIN', 'OPS_MANAGER'] ||
+        (member.assignedBrandIds is list && brandId in member.assignedBrandIds)
+      );
+    }
+
+    function isAllowedOperationalMime() {
+      return request.resource.contentType.matches('image/.*') ||
+        request.resource.contentType.matches('video/.*') ||
+        request.resource.contentType == 'application/pdf';
+    }
+
+    // Operational brand assets (briefs, drafts, final exports, logos).
+    // Finance files (invoices/receipts) remain server-only via Admin SDK signed URLs.
+    match /organizations/{orgId}/brands/{brandId}/{category}/{fileName} {
+      allow read: if category in ['logos', 'briefs', 'drafts', 'finals'] &&
+        canAccessBrand(orgId, brandId);
+      allow write: if category in ['logos', 'briefs', 'drafts', 'finals'] &&
+        canAccessBrand(orgId, brandId) &&
+        request.resource.size <= 50 * 1024 * 1024 &&
+        isAllowedOperationalMime();
+    }
+  }
+}

@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny across the entire database.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(orgId) {
+      return /databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.uid);
+    }
+
+    function hasMember(orgId) {
+      return isSignedIn() && exists(memberPath(orgId));
+    }
+
+    function memberData(orgId) {
+      return get(memberPath(orgId)).data;
+    }
+
+    function isActiveMember(orgId) {
+      return hasMember(orgId) && memberData(orgId).isActive == true;
+    }
+
+    function hasAnyRole(orgId, roles) {
+      return isActiveMember(orgId) && (memberData(orgId).role in roles);
+    }
+
+    function isOrgWideOperator(orgId) {
+      return hasAnyRole(orgId, ['OWNER', 'ADMIN', 'OPS_MANAGER']);
+    }
+
+    function canReadBrand(orgId, brandId) {
+      return isOrgWideOperator(orgId) ||
+        (isActiveMember(orgId) &&
+         memberData(orgId).assignedBrandIds is list &&
+         brandId in memberData(orgId).assignedBrandIds);
+    }
+
+    // Minimal user profile: user may read their own profile; writes are server-only.
+    match /users/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /organizations/{orgId} {
+      allow read: if isActiveMember(orgId);
+      allow write: if false;
+
+      // Members can read their own membership document; Owner/Admin/Ops Manager can read all members.
+      match /members/{uid} {
+        allow read: if isActiveMember(orgId) &&
+          (request.auth.uid == uid || hasAnyRole(orgId, ['OWNER', 'ADMIN', 'OPS_MANAGER']));
+        allow write: if false;
+      }
+
+      // Organization settings: readable by active members; writable server-only.
+      match /settings/{settingId} {
+        allow read: if isActiveMember(orgId);
+        allow write: if false;
+      }
+
+      // Invitations: strictly server-only.
+      match /invitations/{invitationId} {
+        allow read, write: if false;
+      }
+
+      // Brands & brand contacts: scoped by org-wide role or assignedBrandIds; writes server-only.
+      match /brands/{brandId} {
+        allow read: if canReadBrand(orgId, brandId);
+        allow write: if false;
+      }
+
+      match /brandContacts/{contactId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      // Operational collections: scoped by brandId; mutations enforced via trusted server API routes.
+      match /contentItems/{contentId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /shoots/{shootId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /productionTasks/{taskId} {
+        allow read: if isActiveMember(orgId) && (
+          isOrgWideOperator(orgId) ||
+          resource.data.assigneeId == request.auth.uid ||
+          (resource.data.brandId is string && canReadBrand(orgId, resource.data.brandId))
+        );
+        allow write: if false;
+      }
+
+      match /approvals/{approvalId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /publications/{publicationId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /deliverablePlans/{planId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      // Notifications: users can read their own notifications; writes server-only.
+      match /notifications/{notificationId} {
+        allow read: if isActiveMember(orgId) && resource.data.userId == request.auth.uid;
+        allow write: if false;
+      }
+
+      // Finance, Audit Events, Communications, FileAssets, Summaries: server-only in Phase 1.
+      match /invoices/{invoiceId} {
+        allow read, write: if false;
+      }
+
+      match /payments/{paymentId} {
+        allow read, write: if false;
+      }
+
+      match /expenses/{expenseId} {
+        allow read, write: if false;
+      }
+
+      match /auditEvents/{eventId} {
+        allow read: if hasAnyRole(orgId, ['OWNER', 'ADMIN']);
+        allow write: if false;
+      }
+    }
+  }
+}
