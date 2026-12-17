@@ -333,7 +333,7 @@ export function AppShell({
                 <ChevronDown className="h-3 w-3 opacity-80" />
               </button>
               {quickCreateOpen ? (
-                <div className="absolute right-0 z-40 mt-1.5 w-48 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white py-1 shadow-lg">
+                <div className="absolute right-0 z-40 mt-1.5 w-52 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white py-1 shadow-lg">
                   <Link
                     href="/brands?new=1"
                     onClick={() => setQuickCreateOpen(false)}
@@ -342,6 +342,31 @@ export function AppShell({
                     <Briefcase className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
                     New Brand
                   </Link>
+                  <Link
+                    href="/content?new=1"
+                    onClick={() => setQuickCreateOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+                    New Content
+                  </Link>
+                  <Link
+                    href="/shoots?new=1"
+                    onClick={() => setQuickCreateOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                  >
+                    <Camera className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+                    New Shoot
+                  </Link>
+                  <Link
+                    href="/tasks?new=1"
+                    onClick={() => setQuickCreateOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                  >
+                    <CheckSquare className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+                    New Task
+                  </Link>
+                  <div className="my-1 border-t border-[var(--border-subtle)]" />
                   <Link
                     href="/team?invite=1"
                     onClick={() => setQuickCreateOpen(false)}

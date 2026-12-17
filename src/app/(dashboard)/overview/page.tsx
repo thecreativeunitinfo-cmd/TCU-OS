@@ -1,7 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   Briefcase,
+  Camera,
   CheckCircle2,
+  CheckSquare,
+  ClipboardCheck,
   Database,
   HardDrive,
   IndianRupee,
@@ -12,35 +16,54 @@ import { CurrencyDisplay } from "@/components/domain/DisplayFormatters";
 import { BrandAvatar, KpiCard } from "@/components/domain/KpiCard";
 import { StatusBadge } from "@/components/domain/StatusBadge";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { KpiStripSkeleton, TableRowsSkeleton } from "@/components/ui/PageSkeletons";
 import { formatMoneyFromPaise } from "@/lib/money/paise";
 import { isAuthEnabled, isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { canAccessRecord } from "@/server/permissions/rbac";
 import { isR2Configured } from "@/server/storage/r2";
-import type { BrandDoc, MemberDoc } from "@/types/domain";
+import type {
+  ApprovalDoc,
+  BrandDoc,
+  MemberDoc,
+  ProductionTaskDoc,
+  ShootDoc,
+} from "@/types/domain";
 
 const ROADMAP = [
   { phase: "Phase 0", label: "Firebase, Cloudflare R2 & OpenNext Setup", status: "COMPLETED" },
   { phase: "Phase 1", label: "Auth, 10-Role RBAC, Audit Trail & Brand Shell", status: "COMPLETED" },
-  { phase: "Phase 2", label: "Brand Overview, Content Pipeline & Deliverables", status: "PLANNED" },
-  { phase: "Phase 3", label: "Shoots, Tasks, Editing Queue & Approvals", status: "PLANNED" },
+  { phase: "Phase 2", label: "Brand Overview, Content Pipeline & Deliverables", status: "COMPLETED" },
+  { phase: "Phase 3", label: "Shoots, Tasks, Editing Queue & Approvals", status: "COMPLETED" },
   { phase: "Phase 4", label: "Publishing Calendar, Metrics & KPI Rollups", status: "PLANNED" },
   { phase: "Phase 5", label: "Invoices, Idempotent Payments & Expenses", status: "PLANNED" },
 ] as const;
 
-export default async function OverviewPage() {
-  const ctx = await requireSession();
+type OverviewSession = Awaited<ReturnType<typeof requireSession>>;
 
+async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
   let brands: BrandDoc[] = [];
   let memberCount = 1;
+  let upcomingShootsCount = 0;
+  let overdueTasksCount = 0;
+  let pendingApprovalsCount = 0;
   let firestoreReachable = false;
 
   try {
-    const [brandSnap, memberSnap] = await Promise.all([
+    const [brandSnap, memberSnap, shootSnap, taskSnap, approvalSnap] = await Promise.all([
       orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get(),
       canAccessRecord(ctx.member, "users", "read")
         ? orgCollection("members", ctx.orgId).get()
+        : Promise.resolve(null),
+      canAccessRecord(ctx.member, "shoots", "read")
+        ? orgCollection("shoots", ctx.orgId).get()
+        : Promise.resolve(null),
+      canAccessRecord(ctx.member, "tasks", "read")
+        ? orgCollection("productionTasks", ctx.orgId).get()
+        : Promise.resolve(null),
+      canAccessRecord(ctx.member, "approvals", "read")
+        ? orgCollection("approvals", ctx.orgId).get()
         : Promise.resolve(null),
     ]);
     firestoreReachable = true;
@@ -50,9 +73,41 @@ export default async function OverviewPage() {
     if (memberSnap && !memberSnap.empty) {
       memberCount = memberSnap.docs.map((d) => d.data() as MemberDoc).filter((m) => m.isActive).length;
     }
+
+    const nowMs = Date.now();
+    if (shootSnap) {
+      upcomingShootsCount = shootSnap.docs
+        .map((d) => d.data() as ShootDoc)
+        .filter(
+          (s) =>
+            canAccessRecord(ctx.member, "shoots", "read", s.brandId) &&
+            s.status !== "CANCELLED" &&
+            s.status !== "COMPLETED" &&
+            Date.parse(s.endsAt) >= nowMs,
+        ).length;
+    }
+    if (taskSnap) {
+      overdueTasksCount = taskSnap.docs
+        .map((d) => d.data() as ProductionTaskDoc)
+        .filter(
+          (t) =>
+            (t.assigneeId === ctx.uid || canAccessRecord(ctx.member, "tasks", "read", t.brandId)) &&
+            t.status !== "COMPLETED" &&
+            Boolean(t.dueAt) &&
+            Date.parse(t.dueAt as string) < nowMs,
+        ).length;
+    }
+    if (approvalSnap) {
+      pendingApprovalsCount = approvalSnap.docs
+        .map((d) => d.data() as ApprovalDoc)
+        .filter(
+          (a) =>
+            canAccessRecord(ctx.member, "approvals", "read", a.brandId) &&
+            a.status === "PENDING",
+        ).length;
+    }
   } catch (err) {
     if (!isAuthTemporarilyDisabled()) {
-      // Surface graceful fallback rather than crashing overview if credentials aren't set yet
       console.warn("[Overview] Firestore read skipped:", err instanceof Error ? err.message : err);
     }
   }
@@ -62,21 +117,7 @@ export default async function OverviewPage() {
   const canViewFinanceKpi = canAccessRecord(ctx.member, "invoices", "read");
 
   return (
-    <div>
-      <PageHeader
-        eyebrow="Agency Command Center"
-        title="Overview"
-        description="Consolidated operational visibility across client brands, production readiness, and workspace configuration."
-        actions={
-          <Link
-            href="/brands"
-            className="inline-flex items-center rounded-lg bg-[var(--tcu-navy)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--tcu-navy-hover)]"
-          >
-            Open Brand Directory
-          </Link>
-        }
-      />
-
+    <>
       {/* KPI strip */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
@@ -115,6 +156,33 @@ export default async function OverviewPage() {
         />
       </div>
 
+      {/* Production Attention Strip (Phase 3) */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <KpiCard
+          label="Upcoming Shoots"
+          value={String(upcomingShootsCount)}
+          hint="Scheduled & planned productions"
+          href="/shoots"
+          accent="blue"
+          icon={<Camera className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Overdue Tasks"
+          value={String(overdueTasksCount)}
+          hint="Open production items past due"
+          href="/tasks"
+          icon={<CheckSquare className="h-4 w-4" />}
+        />
+        <KpiCard
+          label="Pending Approvals"
+          value={String(pendingApprovalsCount)}
+          hint="Internal & client review queues"
+          href="/approvals"
+          accent="green"
+          icon={<ClipboardCheck className="h-4 w-4" />}
+        />
+      </div>
+
       {/* Main + Secondary Columns per DESIGN.md §4.1 */}
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         {/* Main Column (2/3) */}
@@ -126,7 +194,7 @@ export default async function OverviewPage() {
                   Client Brand Portfolio
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  Stable brand codes BR01–BR10 scoped to organization{" "}
+                  Stable brand codes BR01–BR19 scoped to organization{" "}
                   <span className="font-mono">{ctx.orgId}</span>.
                 </p>
               </div>
@@ -146,15 +214,16 @@ export default async function OverviewPage() {
                 <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
                   Add your Firebase Admin service account credentials to{" "}
                   <code className="font-mono">.env.local</code> and run{" "}
-                  <code className="font-mono">npm run seed</code> to initialize BR01–BR10 in{" "}
+                  <code className="font-mono">npm run seed</code> to initialize brands in{" "}
                   <code className="font-mono">tcu-os</code>.
                 </p>
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
                 {brands.slice(0, 6).map((brand) => (
-                  <div
+                  <Link
                     key={brand.id}
+                    href={`/brands/${brand.id}`}
                     className="flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50/70"
                   >
                     <div className="flex items-center gap-3">
@@ -177,7 +246,7 @@ export default async function OverviewPage() {
                       </span>
                       <StatusBadge status={brand.status} />
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
@@ -289,6 +358,47 @@ export default async function OverviewPage() {
           </section>
         </div>
       </div>
+    </>
+  );
+}
+
+function OverviewLiveFallback() {
+  return (
+    <div className="space-y-6">
+      <KpiStripSkeleton count={4} />
+      <KpiStripSkeleton count={3} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <TableRowsSkeleton rows={5} />
+        </div>
+        <div className="h-72 animate-pulse rounded-xl border border-[var(--border-subtle)] bg-white" />
+      </div>
+    </div>
+  );
+}
+
+export default async function OverviewPage() {
+  const ctx = await requireSession();
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Agency Command Center"
+        title="Overview"
+        description="Consolidated operational visibility across client brands, production readiness, and workspace configuration."
+        actions={
+          <Link
+            href="/brands"
+            className="inline-flex items-center rounded-lg bg-[var(--tcu-navy)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--tcu-navy-hover)]"
+          >
+            Open Brand Directory
+          </Link>
+        }
+      />
+
+      <Suspense fallback={<OverviewLiveFallback />}>
+        <OverviewLiveWorkspace ctx={ctx} />
+      </Suspense>
     </div>
   );
 }
