@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalDecisionSchema,
+  createApprovalFeedbackSchema,
   createBrandPackageSchema,
   createBrandSchema,
   createDeliverablePlanSchema,
@@ -9,6 +10,8 @@ import {
   createShootSchema,
   createTaskSchema,
   signupRequestSchema,
+  updateShootSchema,
+  updateTaskSchema,
 } from "@/lib/validation/schemas";
 
 describe("Zod validation schemas", () => {
@@ -142,6 +145,29 @@ describe("Zod validation schemas", () => {
         name: "One-Off Shoot Brand",
         engagementType: "FREELANCE",
       }).success,
+    ).toBe(true);
+  });
+
+  it("validates Phase 3 update and feedback schemas", () => {
+    expect(updateShootSchema.safeParse({}).success).toBe(false);
+    expect(
+      updateShootSchema.safeParse({
+        status: "RESCHEDULED",
+        rawFootage: { driveUrl: "https://drive.google.com/drive/folders/123" },
+      }).success,
+    ).toBe(true);
+
+    expect(updateTaskSchema.safeParse({}).success).toBe(false);
+    expect(
+      updateTaskSchema.safeParse({
+        status: "BLOCKED",
+        blockerReason: "Waiting on brand kit",
+      }).success,
+    ).toBe(true);
+
+    expect(createApprovalFeedbackSchema.safeParse({ body: "" }).success).toBe(false);
+    expect(
+      createApprovalFeedbackSchema.safeParse({ body: "Trim intro hook by 1.5s" }).success,
     ).toBe(true);
   });
 });
