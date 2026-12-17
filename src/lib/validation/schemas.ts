@@ -11,6 +11,8 @@ import {
   DEFAULT_CURRENCY,
   DEFAULT_TIMEZONE,
   DELIVERABLE_COUNTING_RULES,
+  EMPLOYMENT_TYPES,
+  ENGAGEMENT_TYPES,
   EXPENSE_STATUSES,
   FILE_CATEGORIES,
   PENDING_PARTIES,
@@ -71,6 +73,8 @@ export const createInvitationSchema = z.object({
   email: z.string().trim().toLowerCase().email(),
   displayName: z.string().trim().min(2).max(120),
   role: z.enum(ROLES),
+  employmentType: z.enum(EMPLOYMENT_TYPES).default("IN_HOUSE"),
+  specialty: z.string().trim().max(100).optional(),
   assignedBrandIds: z.array(z.string().trim().min(1)).max(50).default([]),
   permissions: z.array(z.string().trim().min(1)).max(50).default([]),
   expiresInDays: z.number().int().min(1).max(30).default(7),
@@ -85,6 +89,8 @@ export const signupRequestSchema = z.object({
 export const updateMemberSchema = z
   .object({
     role: z.enum(ROLES).optional(),
+    employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
+    specialty: z.string().trim().max(100).nullable().optional(),
     assignedBrandIds: z.array(z.string().trim().min(1)).max(50).optional(),
     permissions: z.array(z.string().trim().min(1)).max(50).optional(),
     isActive: z.boolean().optional(),
@@ -98,6 +104,11 @@ export const createBrandSchema = z.object({
   brandCode: brandCodeSchema,
   name: z.string().trim().min(2).max(120),
   legalName: z.string().trim().max(160).optional(),
+  sector: z.string().trim().max(100).optional(),
+  instagramHandle: z.string().trim().max(80).optional(),
+  caseStudyUrl: z.string().url().optional(),
+  services: z.array(z.string().trim().min(1).max(100)).max(20).optional(),
+  engagementType: z.enum(ENGAGEMENT_TYPES).default("RETAINER"),
   status: z.enum(BRAND_STATUSES).default("ONBOARDING"),
   packageName: z.string().trim().max(100).optional(),
   monthlyFeePaise: paiseSchema.default(0),
@@ -295,3 +306,95 @@ export const fileUploadUrlSchema = z.object({
 export const fileCompleteSchema = z.object({
   fileId: z.string().trim().min(1).max(120),
 });
+
+export const createBrandContactSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  designation: z.string().trim().max(100).optional(),
+  email: z.string().trim().email().optional().or(z.literal("")),
+  phone: z.string().trim().max(30).optional(),
+  isPrimary: z.boolean().default(false),
+  notes: z.string().trim().max(1000).optional(),
+});
+
+const deliverableTargetRuleSchema = z.object({
+  targetCount: z.number().int().min(0).max(500),
+  countingRule: z.enum(DELIVERABLE_COUNTING_RULES).default("CREATIVE"),
+});
+
+export const deliverableTargetsMapSchema = z
+  .object({
+    REEL: deliverableTargetRuleSchema.optional(),
+    CAROUSEL: deliverableTargetRuleSchema.optional(),
+    STORY: deliverableTargetRuleSchema.optional(),
+    STATIC_POST: deliverableTargetRuleSchema.optional(),
+    OTHER: deliverableTargetRuleSchema.optional(),
+  })
+  .default({});
+
+export const createBrandPackageSchema = z
+  .object({
+    packageName: z.string().trim().min(2).max(100),
+    effectiveFrom: isoDateSchema,
+    effectiveTo: isoDateSchema.optional(),
+    feePaise: paiseSchema,
+    currency: currencySchema,
+    deliverableRules: deliverableTargetsMapSchema,
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => !v.effectiveTo || v.effectiveTo >= v.effectiveFrom, {
+    message: "effectiveTo must be on or after effectiveFrom.",
+    path: ["effectiveTo"],
+  });
+
+export const updateContentItemSchema = z
+  .object({
+    title: z.string().trim().min(2).max(200).optional(),
+    contentType: z.enum(CONTENT_TYPES).optional(),
+    platforms: z.array(z.enum(PLATFORMS)).min(1).max(10).optional(),
+    brief: z.string().trim().max(8000).optional(),
+    referenceUrls: z.array(z.string().url()).max(20).optional(),
+    caption: z.string().trim().max(5000).optional(),
+    cta: z.string().trim().max(500).optional(),
+    hashtags: z.array(z.string().trim().max(80)).max(30).optional(),
+    priority: z.enum(PRIORITIES).optional(),
+    workflowStatus: z.enum(CONTENT_WORKFLOW_STATUSES).optional(),
+    cancellationReason: z.string().trim().max(500).optional(),
+    plannedDate: isoDateSchema.nullable().optional(),
+    targetPublishDate: isoDateSchema.nullable().optional(),
+    ownerId: z.string().trim().min(1).nullable().optional(),
+    campaignName: z.string().trim().max(120).nullable().optional(),
+    manualDeliveryException: z
+      .object({
+        delivered: z.boolean(),
+        reason: z.string().trim().min(3).max(500),
+      })
+      .nullable()
+      .optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one content field must be provided.",
+  });
+
+export const createDeliverablePlanSchema = z
+  .object({
+    brandId: z.string().trim().min(1),
+    periodStart: isoDateSchema,
+    periodEnd: isoDateSchema,
+    status: z.enum(["DRAFT", "ACTIVE", "CLOSED"]).default("ACTIVE"),
+    targets: deliverableTargetsMapSchema,
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => v.periodEnd >= v.periodStart, {
+    message: "periodEnd must be on or after periodStart.",
+    path: ["periodEnd"],
+  });
+
+export const updateDeliverablePlanSchema = z
+  .object({
+    status: z.enum(["DRAFT", "ACTIVE", "CLOSED"]).optional(),
+    targets: deliverableTargetsMapSchema.optional(),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one deliverable plan field must be provided.",
+  });

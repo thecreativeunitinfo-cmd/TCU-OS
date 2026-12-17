@@ -13,10 +13,17 @@ export const ROLES = [
   "EDITOR",
   "PUBLISHER",
   "FINANCE",
+  "FREELANCER",
   "VIEWER",
 ] as const;
 
 export type Role = (typeof ROLES)[number];
+
+export const EMPLOYMENT_TYPES = ["IN_HOUSE", "FREELANCE"] as const;
+export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
+
+export const ENGAGEMENT_TYPES = ["RETAINER", "FREELANCE", "PROJECT"] as const;
+export type EngagementType = (typeof ENGAGEMENT_TYPES)[number];
 
 export const BRAND_STATUSES = ["ONBOARDING", "ACTIVE", "PAUSED", "ARCHIVED"] as const;
 export type BrandStatus = (typeof BRAND_STATUSES)[number];
@@ -147,6 +154,115 @@ export interface FileAssetDoc {
   updatedAt: string;
 }
 
+export interface BrandContactDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  name: string;
+  designation?: string;
+  email?: string;
+  phone?: string;
+  isPrimary: boolean;
+  notes?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeliverableTargetRule {
+  targetCount: number;
+  countingRule: DeliverableCountingRule;
+}
+
+export interface BrandPackageDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  packageName: string;
+  effectiveFrom: string;
+  effectiveTo?: string;
+  feePaise: number;
+  currency: string;
+  deliverableRules: Partial<Record<ContentType, DeliverableTargetRule>>;
+  notes?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ManualDeliveryException {
+  delivered: boolean;
+  reason: string;
+  markedById: string;
+  markedAt: string;
+}
+
+export interface ContentItemDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  contentCode: string;
+  title: string;
+  contentType: ContentType;
+  platforms: Platform[];
+  brief: string;
+  referenceUrls: string[];
+  caption?: string;
+  cta?: string;
+  hashtags?: string[];
+  priority: Priority;
+  workflowStatus: ContentWorkflowStatus;
+  cancellationReason?: string;
+  plannedDate?: string;
+  targetPublishDate?: string;
+  ownerId?: string;
+  ownerName?: string;
+  campaignName?: string;
+  shootIds?: string[];
+  latestApprovalStatus?: ApprovalStatus;
+  manualDeliveryException?: ManualDeliveryException;
+  schemaVersion: number;
+  archivedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeliverablePlanDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  periodStart: string;
+  periodEnd: string;
+  status: "DRAFT" | "ACTIVE" | "CLOSED";
+  targets: Partial<Record<ContentType, DeliverableTargetRule>>;
+  notes?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PublicationDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  contentId: string;
+  contentTitle: string;
+  platform: Platform;
+  scheduledAt?: string;
+  publishedAt?: string;
+  publishedById?: string;
+  status: PublicationStatus;
+  postUrl?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface OrganizationDoc {
   id: string;
   name: string;
@@ -164,6 +280,8 @@ export interface MemberDoc {
   displayName: string;
   email: string;
   role: Role;
+  employmentType?: EmploymentType;
+  specialty?: string;
   assignedBrandIds: string[];
   permissions: string[];
   isActive: boolean;
@@ -178,6 +296,8 @@ export interface InvitationDoc {
   email: string;
   displayName: string;
   role: Role;
+  employmentType?: EmploymentType;
+  specialty?: string;
   assignedBrandIds: string[];
   permissions: string[];
   status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";
@@ -197,6 +317,11 @@ export interface BrandDoc {
   name: string;
   legalName?: string;
   logoFileId?: string;
+  sector?: string;
+  instagramHandle?: string;
+  caseStudyUrl?: string;
+  services?: string[];
+  engagementType?: EngagementType;
   status: BrandStatus;
   packageName?: string;
   monthlyFeePaise: number;
