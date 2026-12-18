@@ -35,7 +35,6 @@ export function BrandDirectoryClient({
   const [modalOpen, setModalOpen] = useState(openNewByDefault && canCreate);
 
   // Add brand form state
-  const [brandCode, setBrandCode] = useState("");
   const [name, setName] = useState("");
   const [packageName, setPackageName] = useState("Growth");
   const [engagementType, setEngagementType] = useState<EngagementType>("RETAINER");
@@ -52,7 +51,6 @@ export function BrandDirectoryClient({
       if (engagementFilter !== "ALL" && eng !== engagementFilter) return false;
       if (!q) return true;
       return (
-        brand.brandCode.toLowerCase().includes(q) ||
         brand.name.toLowerCase().includes(q) ||
         (brand.sector ?? "").toLowerCase().includes(q) ||
         (brand.instagramHandle ?? "").toLowerCase().includes(q) ||
@@ -76,7 +74,6 @@ export function BrandDirectoryClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          brandCode: brandCode.trim().toUpperCase(),
           name: name.trim(),
           packageName: packageName.trim() || undefined,
           engagementType,
@@ -90,7 +87,6 @@ export function BrandDirectoryClient({
         throw new Error(payload.error?.message || "Failed to create brand.");
       }
 
-      setBrandCode("");
       setName("");
       setModalOpen(false);
       router.refresh();
@@ -107,7 +103,7 @@ export function BrandDirectoryClient({
       header: "Brand",
       render: (b) => (
         <Link href={`/brands/${b.id}`} className="group flex items-center gap-3">
-          <BrandAvatar code={b.brandCode} />
+          <BrandAvatar name={b.name} />
           <div>
             <div className="font-semibold text-[var(--text-primary)] group-hover:text-[var(--tcu-blue)] group-hover:underline">
               {b.name}
@@ -115,7 +111,8 @@ export function BrandDirectoryClient({
             <div className="text-[11px] text-[var(--text-muted)]">
               {[b.sector, b.instagramHandle].filter(Boolean).join(" · ") ||
                 b.legalName ||
-                `ID: ${b.brandCode}`}
+                b.packageName ||
+                "Client Account"}
             </div>
           </div>
         </Link>
@@ -193,7 +190,7 @@ export function BrandDirectoryClient({
       <FilterBar
         searchValue={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Search by brand name, code (BR01), or package..."
+        searchPlaceholder="Search by brand name, sector, or package..."
         resultCount={`Showing ${filteredBrands.length} of ${initialBrands.length} brands`}
         hasActiveFilters={Boolean(search) || statusFilter !== "ALL" || engagementFilter !== "ALL"}
         onClear={() => {
@@ -241,7 +238,7 @@ export function BrandDirectoryClient({
         emptyTitle={initialBrands.length === 0 ? "No brands seeded yet" : "No matching brands"}
         emptyDescription={
           initialBrands.length === 0
-            ? "Connect Firebase Admin credentials in .env.local and run `npm run seed` to populate BR01–BR10, or click Add Brand."
+            ? "Connect Firebase Admin credentials in .env.local and click Add Brand to create your first client."
             : "Try clearing your search or status filter."
         }
         emptyAction={
@@ -262,7 +259,7 @@ export function BrandDirectoryClient({
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Add Client Brand"
-        description="Assign a stable uppercase Brand Code (e.g., BR11) and monthly retainer baseline."
+        description="Add a client brand name and monthly retainer baseline."
       >
         <form onSubmit={handleCreateBrand} className="space-y-4">
           {error ? (
@@ -277,19 +274,19 @@ export function BrandDirectoryClient({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
-                htmlFor="brandCode"
+                htmlFor="brandName"
                 className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
               >
-                Brand Code
+                Brand Name
               </label>
               <input
-                id="brandCode"
+                id="brandName"
                 type="text"
                 required
-                value={brandCode}
-                onChange={(e) => setBrandCode(e.target.value.toUpperCase())}
-                placeholder="BR11"
-                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase focus:border-[var(--focus-ring)] focus:outline-none"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g., Aura Botanicals"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
               />
             </div>
 
@@ -313,24 +310,6 @@ export function BrandDirectoryClient({
                 ))}
               </select>
             </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="brandName"
-              className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
-            >
-              Brand Display Name
-            </label>
-            <input
-              id="brandName"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Aura Botanicals"
-              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
-            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">

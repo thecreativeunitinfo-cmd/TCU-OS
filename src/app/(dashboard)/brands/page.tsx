@@ -24,7 +24,7 @@ export default async function BrandsPage({
 
   let brands: BrandDoc[] = [];
   try {
-    const snap = await orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get();
+    const snap = await orgCollection("brands", ctx.orgId).orderBy("name", "asc").get();
     brands = snap.docs.map((d) => d.data() as BrandDoc);
     if (scope === "assigned") {
       const allowed = new Set(ctx.member.assignedBrandIds);

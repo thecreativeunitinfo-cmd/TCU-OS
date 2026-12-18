@@ -12,7 +12,7 @@ export async function GET() {
     const ctx = await requireSession();
     const scope = assertPermission(ctx.member, "brands", "read");
 
-    const snap = await orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get();
+    const snap = await orgCollection("brands", ctx.orgId).orderBy("name", "asc").get();
     let brands = snap.docs.map((doc) => doc.data() as BrandDoc);
 
     if (scope === "assigned") {
@@ -32,20 +32,28 @@ export async function POST(req: NextRequest) {
     assertPermission(ctx.member, "brands", "create");
 
     const input = createBrandSchema.parse(await req.json());
-    const brandId = input.brandCode;
+    const derivedCode = input.name
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 20);
+    const resolvedCode =
+      input.brandCode ||
+      (derivedCode.length >= 2 ? derivedCode : `BRAND_${Date.now().toString().slice(-6)}`);
+    const brandId = resolvedCode;
     const brandRef = orgSubDoc("brands", brandId, ctx.orgId);
 
     const created = await getAdminDb().runTransaction(async (tx) => {
       const existing = await tx.get(brandRef);
       if (existing.exists) {
-        throw new AppError(409, "CONFLICT", `Brand code ${brandId} already exists.`);
+        throw new AppError(409, "CONFLICT", `Brand ${input.name} (${brandId}) already exists.`);
       }
 
       const nowIso = new Date().toISOString();
       const brand: BrandDoc = {
         id: brandId,
         organizationId: ctx.orgId,
-        brandCode: input.brandCode,
+        brandCode: resolvedCode,
         name: input.name,
         ...(input.legalName ? { legalName: input.legalName } : {}),
         ...(input.sector ? { sector: input.sector } : {}),
@@ -61,6 +69,9 @@ export async function POST(req: NextRequest) {
         ...(input.startDate ? { startDate: input.startDate } : {}),
         ...(input.renewalDate ? { renewalDate: input.renewalDate } : {}),
         ...(input.accountManagerId ? { accountManagerId: input.accountManagerId } : {}),
+        ...(input.billingAddress ? { billingAddress: input.billingAddress } : {}),
+        ...(input.gstin ? { gstin: input.gstin } : {}),
+        ...(input.placeOfSupply ? { placeOfSupply: input.placeOfSupply } : {}),
         ...(input.notes ? { notes: input.notes } : {}),
         schemaVersion: CURRENT_SCHEMA_VERSION,
         createdAt: nowIso,

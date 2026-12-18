@@ -33,7 +33,7 @@ export default async function EditingPage() {
       orgCollection("contentItems", ctx.orgId).get(),
       orgCollection("approvals", ctx.orgId).get(),
       orgCollection("productionTasks", ctx.orgId).get(),
-      orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get(),
+      orgCollection("brands", ctx.orgId).orderBy("name", "asc").get(),
       canAccessRecord(ctx.member, "users", "read")
         ? orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get()
         : Promise.resolve(null),

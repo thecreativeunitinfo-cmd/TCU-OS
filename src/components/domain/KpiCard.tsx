@@ -3,21 +3,38 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
+function getBrandMonogram(name?: string, code?: string): string {
+  const source = name?.trim();
+  if (source) {
+    const words = source.split(/\s+/).filter(Boolean);
+    if (words.length >= 2) {
+      return `${words[0]![0]}${words[1]![0]}`.toUpperCase();
+    }
+    return source.slice(0, 2).toUpperCase();
+  }
+  if (code) {
+    return code.slice(0, 4).toUpperCase();
+  }
+  return "TC";
+}
+
 export function BrandAvatar({
+  name,
   code,
   size = "md",
 }: {
-  code: string;
+  name?: string;
+  code?: string;
   size?: "sm" | "md";
 }) {
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)] font-mono font-bold tracking-tight text-[var(--tcu-lime)]",
-        size === "sm" ? "h-7 w-10 text-[10px]" : "h-8 w-12 text-xs",
+        size === "sm" ? "h-7 w-9 text-[10px]" : "h-8 w-10 text-xs",
       )}
     >
-      {code}
+      {getBrandMonogram(name, code)}
     </span>
   );
 }

@@ -29,7 +29,7 @@ export default async function ShootsPage({
   try {
     const [shootSnap, brandSnap, memberSnap] = await Promise.all([
       orgCollection("shoots", ctx.orgId).get(),
-      orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get(),
+      orgCollection("brands", ctx.orgId).orderBy("name", "asc").get(),
       canAccessRecord(ctx.member, "users", "read")
         ? orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get()
         : Promise.resolve(null),

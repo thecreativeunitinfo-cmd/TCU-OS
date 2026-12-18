@@ -24,7 +24,7 @@ export default async function ApprovalsPage() {
   try {
     const [approvalSnap, brandSnap, contentSnap, memberSnap] = await Promise.all([
       orgCollection("approvals", ctx.orgId).get(),
-      orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get(),
+      orgCollection("brands", ctx.orgId).orderBy("name", "asc").get(),
       orgCollection("contentItems", ctx.orgId).get(),
       canAccessRecord(ctx.member, "users", "read")
         ? orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get()

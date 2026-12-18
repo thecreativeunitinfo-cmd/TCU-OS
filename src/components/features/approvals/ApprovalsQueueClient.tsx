@@ -304,7 +304,7 @@ export function ApprovalsQueueClient({
           <option value="">All Brands</option>
           {brands.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.brandCode} · {b.name}
+              {b.name}
             </option>
           ))}
         </select>
@@ -359,7 +359,7 @@ export function ApprovalsQueueClient({
               >
                 {brands.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.brandCode} · {b.name}
+                    {b.name}
                   </option>
                 ))}
               </select>

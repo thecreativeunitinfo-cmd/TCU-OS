@@ -184,7 +184,7 @@ export function ShootsCalendarClient({
       header: "Brand",
       render: (s) => (
         <div className="flex items-center gap-2">
-          <BrandAvatar code={s.brandId} size="sm" />
+          <BrandAvatar name={s.brandName} size="sm" />
           <span className="text-xs font-medium">{s.brandName}</span>
         </div>
       ),
@@ -313,7 +313,7 @@ export function ShootsCalendarClient({
           <option value="">All Brands</option>
           {brands.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.brandCode} · {b.name}
+              {b.name}
             </option>
           ))}
         </select>
@@ -379,7 +379,7 @@ export function ShootsCalendarClient({
                     className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5"
                   >
                     <div className="flex items-start gap-3">
-                      <BrandAvatar code={s.brandId} size="sm" />
+                      <BrandAvatar name={s.brandName} size="sm" />
                       <div>
                         <Link
                           href={`/shoots/${s.id}`}
@@ -443,7 +443,7 @@ export function ShootsCalendarClient({
               >
                 {brands.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.brandCode} · {b.name}
+                    {b.name}
                   </option>
                 ))}
               </select>

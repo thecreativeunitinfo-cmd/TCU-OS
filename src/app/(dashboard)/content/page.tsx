@@ -30,7 +30,7 @@ export default async function ContentPage({
   try {
     const [contentSnap, brandSnap, memberSnap] = await Promise.all([
       orgCollection("contentItems", ctx.orgId).get(),
-      orgCollection("brands", ctx.orgId).orderBy("brandCode", "asc").get(),
+      orgCollection("brands", ctx.orgId).orderBy("name", "asc").get(),
       canAccessRecord(ctx.member, "users", "read")
         ? orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get()
         : Promise.resolve(null),

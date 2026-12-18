@@ -456,14 +456,14 @@ export function TeamDirectoryClient({
               htmlFor="assignedBrands"
               className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
             >
-              Assigned Brand Codes (optional, comma-separated)
+              Assigned Brand IDs (optional, comma-separated)
             </label>
             <input
               id="assignedBrands"
               type="text"
               value={assignedBrandsText}
               onChange={(e) => setAssignedBrandsText(e.target.value)}
-              placeholder="BR01, BR02"
+              placeholder="Comma-separated brand IDs"
               className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase focus:border-[var(--focus-ring)] focus:outline-none"
             />
           </div>

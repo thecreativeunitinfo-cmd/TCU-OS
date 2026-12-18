@@ -210,7 +210,7 @@ export function ContentWorkspaceClient({
       header: "Brand",
       render: (c) => (
         <Link href={`/brands/${c.brandId}`} className="flex items-center gap-2 hover:underline">
-          <BrandAvatar code={c.brandId} size="sm" />
+          <BrandAvatar name={c.brandName} size="sm" />
           <span className="text-xs font-medium text-[var(--text-primary)]">{c.brandName}</span>
         </Link>
       ),
@@ -353,7 +353,7 @@ export function ContentWorkspaceClient({
           <option value="">All Brands</option>
           {brands.map((b) => (
             <option key={b.id} value={b.id}>
-              {b.brandCode} · {b.name}
+              {b.name}
             </option>
           ))}
         </select>
@@ -508,7 +508,7 @@ export function ContentWorkspaceClient({
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                     >
                       <div className="flex items-center gap-3">
-                        <BrandAvatar code={item.brandId} size="sm" />
+                        <BrandAvatar name={item.brandName} size="sm" />
                         <div>
                           <Link
                             href={`/content/${item.id}`}
@@ -555,7 +555,7 @@ export function ContentWorkspaceClient({
               >
                 {brands.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.brandCode} · {b.name}
+                    {b.name}
                   </option>
                 ))}
               </select>
@@ -569,7 +569,7 @@ export function ContentWorkspaceClient({
                 type="text"
                 value={contentCode}
                 onChange={(e) => setContentCode(e.target.value.toUpperCase())}
-                placeholder={`${brandId || "BR01"}-001`}
+                placeholder="REEL-001"
                 className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase"
               />
             </div>
