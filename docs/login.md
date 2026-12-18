@@ -105,8 +105,8 @@ Updating `isActive: false` via `PATCH /api/v1/users/{userId}` immediately:
 
 1. Create separate Firebase projects (`tcu-agency-os-dev`, `tcu-agency-os-staging`, `tcu-agency-os-prod`).
 2. In **Firebase Console → Authentication → Sign-in method**:
-   - Enable **Google** (recommended for TCU accounts) and/or **Email/Password**.
-   - Add your app domains under **Authorized domains**.
-   - Enable **MFA** policy for `OWNER`, `ADMIN`, and `FINANCE` accounts.
+   - Enable **Google** and **Email/Password**.
+   - Ensure `tcu-os.pages.dev` and `localhost` are listed under **Authorized domains** (configured in Firebase Auth `authorizedDomains`).
+   - Any valid email domain (`@gmail.com`, custom agency domains, etc.) and Google sign-in can create or access an account on `/signup` or `/login`. Password reset (**Forgot password?**) is available on `/login`, while logged-in password changes live in **My Profile** (`/profile`).
 3. Populate `NEXT_PUBLIC_FIREBASE_*` and server-only Admin SDK credentials (or attach a GCP service account via Application Default Credentials) in your hosting environment—never in `.env.example` or Git.
 4. Set `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=false` in staging and production.

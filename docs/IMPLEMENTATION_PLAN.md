@@ -29,20 +29,19 @@
 | **Phase 4 — Publishing, Comms & Reports** | **Completed** | Publishing tracker & `mark-published`, append-only metric snapshots, Communications log & follow-ups, Read models (`dashboardSummaries`, `monthlyBrandStats`), Global Search, UTF-8 CSV exports |
 | **Phase 5 — Finance & PDF Invoices** | **Completed** | Integer-paise Invoices, idempotent Firestore transactions for Partial Payments & Refunds, Internal Expenses + R2 receipts, Finance reconciliation, Print-to-PDF (`/print`) + binary `.pdf` export (`/pdf`) with TCU logo, Bank of Maharashtra & UPI details |
 | **Phase 6 — Notifications, Automation & Hardening** | **Completed** | In-app notifications feed (`/notifications`, `/api/v1/notifications`), header live `<Bell>` unread popover, automatic triggers (task, approval, shoot), idempotent `Asia/Kolkata` Daily Ops Digest (`/api/v1/jobs/daily-digest` via `jobRuns/daily-digest_YYYY-MM-DD`) + overdue invoice transition, expanded `firestore.rules`, security headers |
-| **Performance & UX** | **Completed** | Route `loading.tsx` skeletons, `next/dynamic` code-splitting, Overview `<Suspense>` streaming, `DataTable` `IntersectionObserver` pagination, brand-name-only UI (no `BRxx` prefixes) |
+| **Performance & UX** | **Completed** | Route `loading.tsx` skeletons, `next/dynamic` code-splitting, Overview `<Suspense>` streaming, `DataTable` `IntersectionObserver` pagination, collapsible workflow sidebar, Command Center dashboard, brand-name-only UI (no `BRxx` prefixes) |
+| **Phase 7 — Deployment Readiness, E2E & Ops** | **Completed & Deployed** | Deployed `firestore.rules` & `firestore.indexes.json` to `tcu-os`; created and deployed Cloudflare Pages project `tcu-os` (`https://tcu-os.pages.dev`) with 18 production secrets (`ENABLE_AUTH=true`, `CRON_SECRET`, Firebase, R2); added `scripts/patch-protobuf-cloudflare.mjs` (`postinstall`), `scripts/build-pages.mjs`, Playwright E2E suite, CI workflows, `/api/v1/health`, `docs/OPERATIONS_RUNBOOK.md` |
+| **Phase 8 — Simplification, 5-Role RBAC, Automation & Client Portal** | **Completed** | Simplified 6-tab UI & Dashboard + final visual retouch; official 5 TCU RBAC roles (`FOUNDER_DIRECTOR`, `HR_MANAGER_PR`, `EVENT_FULLSTACK_DEV`, `UI_UX_GRAPHIC_DESIGNER`, `EXECUTIVE_MANAGER`) + `/team` Edit Access modal; open email/Google auth with `tcu-os.pages.dev` Firebase authorized domain & native Workers OAuth2 token fix; Brand Archive/Restore; branded 404; Monthly Rollover automation (`/api/v1/jobs/monthly-rollover` + Finance modal); Resend email adapter (`src/server/services/email.ts`); Shareable Client Approval Links (`/share/approvals/[token]`) |
 
-### Remaining Pending Work (Deployment & Rollout Ops)
+### Remaining User / Hosting Launch Actions
 
-1. **Auth & Security Rules Deployment:**
-   - Re-enable authentication (`ENABLE_AUTH=true` in `.env.local` and hosting environment) before any shared/staging deployment.
-   - Deploy `firestore.rules` & `firestore.indexes.json` to Firebase (`firebase deploy --only firestore`), and run `npm run test:rules` against Firebase Emulator Suite (`Java JDK` required locally).
-2. **Production Build, Cron Trigger & Environment Secrets:**
-   - Configure `CRON_SECRET` and wire Cloudflare Cron / Cloud Scheduler to `POST /api/v1/jobs/daily-digest` with `Authorization: Bearer <CRON_SECRET>` at `09:00 Asia/Kolkata` (`03:30 UTC`).
-   - Run clean `npm run build` (with dev server stopped) and `npm run preview` / OpenNext Cloudflare Workers verification (`opennextjs-cloudflare build`), plus configure Cloudflare Workers production environment secrets (`FIREBASE_*`, `R2_*`, `ENABLE_AUTH=true`, `CRON_SECRET`).
-3. **QA & Git Hygiene:**
-   - Add Playwright E2E smoke suite (`tests/e2e/`) and perform scheduled Firestore export/restore drill (`DEPLOYMENT.md` §4).
-   - Populate Agency **GSTIN**, **PAN**, and **Street Address** in `/settings` (and client GSTINs/addresses per Brand) when ready.
-   - Commit Phases 4–6, Invoice PDF + Logo, Brand-Name-only UI, and docs atomically when approved.
+1. **Firebase Authorized Domains & Scheduled Digest Variable:**
+   - Add `tcu-os.pages.dev` in **Firebase Console → Authentication → Settings → Authorized domains** for Google/Email login.
+   - If you connect GitHub auto-deploys to the `tcu-os` Pages project, set **Build command** to `npm run pages:build` and **Output directory** to `.pages-dist` (kept separate from the `tcu` website Worker).
+   - Set GitHub repository variable `APP_URL=https://tcu-os.pages.dev` and secret `CRON_SECRET` so `.github/workflows/daily-digest.yml` triggers daily at `09:00 Asia/Kolkata`.
+2. **Backups & Billing Onboarding:**
+   - Enable scheduled Firestore exports + staging restore drill per [OPERATIONS_RUNBOOK.md](OPERATIONS_RUNBOOK.md).
+   - Populate Agency **GSTIN**, **PAN**, and **Street Address** in `/settings` (and client GSTINs/addresses per Brand), invite real team members via `/team`, and commit Phase 7 changes when ready.
 
 ---
 
