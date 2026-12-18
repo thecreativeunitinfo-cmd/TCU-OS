@@ -82,6 +82,9 @@ export function BrandDetailClient({
   const [editPackage, setEditPackage] = useState(brand.packageName ?? "");
   const [editFeeInr, setEditFeeInr] = useState(String(Math.round(brand.monthlyFeePaise / 100)));
   const [editRenewalDate, setEditRenewalDate] = useState(brand.renewalDate ?? "");
+  const [editBillingAddress, setEditBillingAddress] = useState(brand.billingAddress ?? "");
+  const [editGstin, setEditGstin] = useState(brand.gstin ?? "");
+  const [editPlaceOfSupply, setEditPlaceOfSupply] = useState(brand.placeOfSupply ?? "");
 
   // Contact form state
   const [contactName, setContactName] = useState("");
@@ -123,6 +126,9 @@ export function BrandDetailClient({
           packageName: editPackage.trim() || undefined,
           monthlyFeePaise: Math.round(Number(editFeeInr || 0) * 100),
           renewalDate: editRenewalDate || undefined,
+          billingAddress: editBillingAddress.trim() || undefined,
+          gstin: editGstin.trim() || undefined,
+          placeOfSupply: editPlaceOfSupply.trim() || undefined,
         }),
       });
       if (!res.ok) {
@@ -139,7 +145,7 @@ export function BrandDetailClient({
   }
 
   async function handleArchiveBrand() {
-    if (!window.confirm(`Archive ${brand.brandCode} (${brand.name})? Historical records will be preserved.`)) {
+    if (!window.confirm(`Archive ${brand.name}? Historical records will be preserved.`)) {
       return;
     }
     setBusy(true);
@@ -305,7 +311,7 @@ export function BrandDetailClient({
       </div>
 
       <PageHeader
-        eyebrow={`Brand Code · ${brand.brandCode}${brand.sector ? ` · ${brand.sector}` : ""}`}
+        eyebrow={brand.sector ?? "Client Brand"}
         title={brand.name}
         description={
           [brand.instagramHandle, brand.packageName ?? "No package assigned", brand.legalName]
@@ -738,8 +744,8 @@ export function BrandDetailClient({
       <ModalDialog
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title={`Edit ${brand.brandCode}`}
-        description="Display name updates sync across active content and plans; brandCode stays immutable."
+        title={`Edit ${brand.name}`}
+        description="Display name updates sync across active content, invoices, and deliverable plans."
       >
         <form onSubmit={handleUpdateBrand} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -837,6 +843,45 @@ export function BrandDetailClient({
                 value={editFeeInr}
                 onChange={(e) => setEditFeeInr(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="sm:col-span-3">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Client Billing Address
+              </label>
+              <input
+                type="text"
+                value={editBillingAddress}
+                onChange={(e) => setEditBillingAddress(e.target.value)}
+                placeholder="Street, City, State - PIN"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Client GSTIN
+              </label>
+              <input
+                type="text"
+                value={editGstin}
+                onChange={(e) => setEditGstin(e.target.value.toUpperCase())}
+                placeholder="27XXXXX0000X1ZX"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Place of Supply
+              </label>
+              <input
+                type="text"
+                value={editPlaceOfSupply}
+                onChange={(e) => setEditPlaceOfSupply(e.target.value)}
+                placeholder="Maharashtra (27)"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm"
               />
             </div>
           </div>

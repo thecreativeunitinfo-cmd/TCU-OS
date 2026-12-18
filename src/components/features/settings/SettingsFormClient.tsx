@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Save } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { TCU_BILLING_DEFAULTS } from "@/lib/constants/tcu-billing";
 import {
   DELIVERABLE_COUNTING_RULES,
   type DeliverableCountingRule,
@@ -18,7 +19,12 @@ export function SettingsFormClient({
   canEdit: boolean;
 }) {
   const router = useRouter();
-  const [name, setName] = useState(initialSettings?.name ?? "The Creative Unit");
+  const [name, setName] = useState(
+    initialSettings?.name ?? TCU_BILLING_DEFAULTS.organizationName,
+  );
+  const [tagline, setTagline] = useState(
+    initialSettings?.tagline ?? TCU_BILLING_DEFAULTS.tagline,
+  );
   const [timezone, setTimezone] = useState(initialSettings?.timezone ?? "Asia/Kolkata");
   const [defaultCurrency, setDefaultCurrency] = useState(
     initialSettings?.defaultCurrency ?? "INR",
@@ -26,6 +32,42 @@ export function SettingsFormClient({
   const [countingRule, setCountingRule] = useState<DeliverableCountingRule>(
     initialSettings?.deliverableCountingRule ?? "CREATIVE",
   );
+
+  // Billing, Tax & Bank details
+  const [registeredAddress, setRegisteredAddress] = useState(
+    initialSettings?.registeredAddress ?? TCU_BILLING_DEFAULTS.registeredAddress,
+  );
+  const [billingEmail, setBillingEmail] = useState(
+    initialSettings?.billingEmail ?? TCU_BILLING_DEFAULTS.billingEmail,
+  );
+  const [billingPhone, setBillingPhone] = useState(
+    initialSettings?.billingPhone ?? TCU_BILLING_DEFAULTS.billingPhone,
+  );
+  const [gstin, setGstin] = useState(initialSettings?.gstin ?? "");
+  const [pan, setPan] = useState(initialSettings?.pan ?? "");
+  const [bankAccountName, setBankAccountName] = useState(
+    initialSettings?.bankAccountName ?? TCU_BILLING_DEFAULTS.bankAccountName,
+  );
+  const [bankNameBranch, setBankNameBranch] = useState(
+    initialSettings?.bankNameBranch ?? TCU_BILLING_DEFAULTS.bankNameBranch,
+  );
+  const [bankAccountNumber, setBankAccountNumber] = useState(
+    initialSettings?.bankAccountNumber ?? TCU_BILLING_DEFAULTS.bankAccountNumber,
+  );
+  const [bankIfsc, setBankIfsc] = useState(
+    initialSettings?.bankIfsc ?? TCU_BILLING_DEFAULTS.bankIfsc,
+  );
+  const [upiId, setUpiId] = useState(initialSettings?.upiId ?? TCU_BILLING_DEFAULTS.upiId);
+  const [defaultPaymentTerms, setDefaultPaymentTerms] = useState(
+    initialSettings?.defaultPaymentTerms ?? TCU_BILLING_DEFAULTS.defaultPaymentTerms,
+  );
+  const [signatoryLabel, setSignatoryLabel] = useState(
+    initialSettings?.signatoryLabel ?? TCU_BILLING_DEFAULTS.signatoryLabel,
+  );
+  const [defaultInvoiceNotes, setDefaultInvoiceNotes] = useState(
+    initialSettings?.defaultInvoiceNotes ?? "",
+  );
+
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -41,9 +83,23 @@ export function SettingsFormClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
+          tagline: tagline.trim(),
           timezone: timezone.trim(),
           defaultCurrency: defaultCurrency.trim().toUpperCase(),
           deliverableCountingRule: countingRule,
+          registeredAddress: registeredAddress.trim(),
+          billingEmail: billingEmail.trim(),
+          billingPhone: billingPhone.trim(),
+          gstin: gstin.trim(),
+          pan: pan.trim(),
+          bankAccountName: bankAccountName.trim(),
+          bankNameBranch: bankNameBranch.trim(),
+          bankAccountNumber: bankAccountNumber.trim(),
+          bankIfsc: bankIfsc.trim(),
+          upiId: upiId.trim(),
+          defaultPaymentTerms: defaultPaymentTerms.trim(),
+          signatoryLabel: signatoryLabel.trim(),
+          defaultInvoiceNotes: defaultInvoiceNotes.trim(),
         }),
       });
       if (!res.ok) {
@@ -64,7 +120,7 @@ export function SettingsFormClient({
       <PageHeader
         eyebrow="Administration"
         title="Organization Settings"
-        description="Workspace defaults for The Creative Unit: display timezone, currency, and deliverable counting semantics."
+        description="Workspace defaults for The Creative Unit: locale, deliverable counting, GST/PAN, and Bank/UPI remittance details for invoices."
       />
 
       <form onSubmit={handleSave} className="max-w-3xl space-y-5">
@@ -86,7 +142,7 @@ export function SettingsFormClient({
 
         <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-6 shadow-2xs">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-            Workspace Identity & Locale
+            Workspace Identity &amp; Locale
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             All timestamps are stored in UTC in Firestore and displayed in the configured timezone.
@@ -106,6 +162,23 @@ export function SettingsFormClient({
                 disabled={!canEdit}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="tagline"
+                className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
+              >
+                Invoice Header Tagline
+              </label>
+              <input
+                id="tagline"
+                type="text"
+                disabled={!canEdit}
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
               />
             </div>
@@ -145,7 +218,7 @@ export function SettingsFormClient({
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-2">
               <label
                 htmlFor="countingRule"
                 className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
@@ -167,6 +240,188 @@ export function SettingsFormClient({
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-6 shadow-2xs">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            Invoice Billing, Tax &amp; Bank Remittance Details
+          </h2>
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            Prefilled from TCU Bank Details Card &amp; Business Cards. Printed on Invoice PDFs.
+          </p>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Registered Address
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={registeredAddress}
+                onChange={(e) => setRegisteredAddress(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Billing Email
+              </label>
+              <input
+                type="email"
+                disabled={!canEdit}
+                value={billingEmail}
+                onChange={(e) => setBillingEmail(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Billing Phone
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={billingPhone}
+                onChange={(e) => setBillingPhone(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Agency GSTIN (optional)
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={gstin}
+                onChange={(e) => setGstin(e.target.value.toUpperCase())}
+                placeholder="Leave blank if non-GST"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Agency PAN (optional)
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={pan}
+                onChange={(e) => setPan(e.target.value.toUpperCase())}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Bank Account Name
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={bankAccountName}
+                onChange={(e) => setBankAccountName(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Bank &amp; Branch
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={bankNameBranch}
+                onChange={(e) => setBankNameBranch(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Account Number
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={bankAccountNumber}
+                onChange={(e) => setBankAccountNumber(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                IFSC Code
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={bankIfsc}
+                onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm uppercase disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                UPI ID
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 font-mono text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Default Payment Terms
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={defaultPaymentTerms}
+                onChange={(e) => setDefaultPaymentTerms(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Signatory Label
+              </label>
+              <input
+                type="text"
+                disabled={!canEdit}
+                value={signatoryLabel}
+                onChange={(e) => setSignatoryLabel(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
+                Default Invoice Notes &amp; Terms
+              </label>
+              <textarea
+                rows={3}
+                disabled={!canEdit}
+                value={defaultInvoiceNotes}
+                onChange={(e) => setDefaultInvoiceNotes(e.target.value)}
+                placeholder="1. Invoices are payable by the due date via NEFT/RTGS/UPI..."
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm disabled:bg-[var(--bg-canvas)]"
+              />
             </div>
           </div>
 
