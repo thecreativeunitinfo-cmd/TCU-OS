@@ -125,6 +125,21 @@ export type PendingParty = (typeof PENDING_PARTIES)[number];
 export const COMMUNICATION_STATUSES = ["OPEN", "FOLLOW_UP", "RESOLVED"] as const;
 export type CommunicationStatus = (typeof COMMUNICATION_STATUSES)[number];
 
+export const NOTIFICATION_TYPES = [
+  "TASK_ASSIGNED",
+  "APPROVAL_REQUESTED",
+  "APPROVAL_DECISION",
+  "SHOOT_ASSIGNED",
+  "FOLLOWUP_DUE",
+  "INVOICE_OVERDUE",
+  "DAILY_DIGEST",
+  "SYSTEM",
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const JOB_RUN_STATUSES = ["STARTED", "COMPLETED", "FAILED"] as const;
+export type JobRunStatus = (typeof JOB_RUN_STATUSES)[number];
+
 export const FILE_CATEGORIES = [
   "logos",
   "briefs",
@@ -245,6 +260,21 @@ export interface DeliverablePlanDoc {
   updatedAt: string;
 }
 
+export const METRIC_SOURCES = ["MANUAL", "IMPORT", "API"] as const;
+export type MetricSource = (typeof METRIC_SOURCES)[number];
+
+export interface PublicationMetricSnapshot {
+  capturedAt: string;
+  reach?: number;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
+  storyFrames?: number;
+  engagementRate?: number | null;
+}
+
 export interface PublicationDoc {
   id: string;
   organizationId: string;
@@ -258,9 +288,89 @@ export interface PublicationDoc {
   publishedById?: string;
   status: PublicationStatus;
   postUrl?: string;
+  latestMetrics?: PublicationMetricSnapshot;
   schemaVersion: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PublicationMetricDoc {
+  id: string;
+  organizationId: string;
+  publicationId: string;
+  brandId: string;
+  brandName: string;
+  platform: Platform;
+  capturedAt: string;
+  reach?: number;
+  views?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
+  storyFrames?: number;
+  source: MetricSource;
+  notes?: string;
+  recordedById: string;
+  schemaVersion: number;
+  createdAt: string;
+}
+
+export interface CommunicationDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  contactId?: string;
+  contactName?: string;
+  occurredAt: string;
+  channel: CommunicationChannel;
+  summary: string;
+  pendingFrom: PendingParty;
+  followUpAt?: string;
+  status: CommunicationStatus;
+  resolutionNotes?: string;
+  resolvedAt?: string;
+  resolvedById?: string;
+  createdById: string;
+  createdByName?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DashboardSummaryDoc {
+  id: string;
+  organizationId: string;
+  periodKey: string;
+  activeBrands: number;
+  totalBrands: number;
+  inProductionCount: number;
+  pendingApprovalsCount: number;
+  scheduledPublicationsCount: number;
+  publishedThisPeriodCount: number;
+  upcomingShootsCount: number;
+  overdueTasksCount: number;
+  overdueFollowUpsCount: number;
+  generatedAt: string;
+  schemaVersion: number;
+}
+
+export interface MonthlyBrandStatDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  periodKey: string;
+  publishedCount: number;
+  scheduledCount: number;
+  totalReach: number;
+  totalViews: number;
+  openTasksCount: number;
+  pendingApprovalsCount: number;
+  openFollowUpsCount: number;
+  generatedAt: string;
+  schemaVersion: number;
 }
 
 export interface ShootCrewMember {
@@ -369,6 +479,22 @@ export interface OrganizationDoc {
   timezone: string;
   defaultCurrency: string;
   deliverableCountingRule: DeliverableCountingRule;
+  tagline?: string;
+  registeredAddress?: string;
+  billingEmail?: string;
+  billingPhone?: string;
+  website?: string;
+  gstin?: string;
+  pan?: string;
+  bankAccountName?: string;
+  bankAccountType?: string;
+  bankAccountNumber?: string;
+  bankIfsc?: string;
+  bankNameBranch?: string;
+  upiId?: string;
+  defaultPaymentTerms?: string;
+  defaultInvoiceNotes?: string;
+  signatoryLabel?: string;
   schemaVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -430,6 +556,9 @@ export interface BrandDoc {
   startDate?: string;
   renewalDate?: string;
   accountManagerId?: string;
+  billingAddress?: string;
+  gstin?: string;
+  placeOfSupply?: string;
   notes?: string;
   schemaVersion: number;
   archivedAt?: string;
@@ -439,9 +568,96 @@ export interface BrandDoc {
 
 export interface InvoiceLineItem {
   description: string;
+  details?: string;
+  sacCode?: string;
   quantity: number;
   unitAmountPaise: number;
   lineTotalPaise: number;
+}
+
+export interface InvoiceDoc {
+  id: string;
+  organizationId: string;
+  brandId: string;
+  brandName: string;
+  clientContactName?: string;
+  invoiceNumber: string;
+  billingPeriodStart: string;
+  billingPeriodEnd: string;
+  issuedAt?: string;
+  dueAt?: string;
+  paymentTerms?: string;
+  taxLabel?: string;
+  currency: string;
+  lineItems: InvoiceLineItem[];
+  subtotalPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  paidPaise: number;
+  outstandingPaise: number;
+  status: InvoiceStatus;
+  invoiceFileId?: string;
+  notes?: string;
+  createdById: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentDoc {
+  id: string;
+  organizationId: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  brandId: string;
+  brandName: string;
+  amountPaise: number;
+  currency: string;
+  paidAt: string;
+  method: string;
+  transactionReference: string;
+  proofFileId?: string;
+  status: PaymentStatus;
+  recordedById: string;
+  notes?: string;
+  idempotencyKey: string;
+  refundOfPaymentId?: string;
+  createdAt: string;
+}
+
+export interface PaymentIdempotencyDoc {
+  id: string; // deterministic key
+  organizationId: string;
+  paymentId: string;
+  invoiceId: string;
+  amountPaise: number;
+  type: "PAYMENT" | "REFUND";
+  createdAt: string;
+}
+
+export interface ExpenseDoc {
+  id: string;
+  organizationId: string;
+  expenseCode: string;
+  category: string;
+  vendorOrPayee: string;
+  description: string;
+  incurredAt: string;
+  amountPaise: number;
+  currency: string;
+  paymentMethod: string;
+  status: ExpenseStatus;
+  paidById?: string;
+  paidByName?: string;
+  paidAt?: string;
+  receiptFileId?: string;
+  brandId?: string;
+  brandName?: string;
+  notes?: string;
+  createdById: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface AuditEventDoc {
@@ -455,4 +671,43 @@ export interface AuditEventDoc {
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
   createdAt: string;
+}
+
+export interface NotificationDoc {
+  id: string;
+  organizationId: string;
+  userId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  entityType?: string;
+  entityId?: string;
+  brandId?: string;
+  brandName?: string;
+  linkHref?: string;
+  dedupeKey?: string;
+  readAt?: string | null;
+  createdAt: string;
+}
+
+export interface JobRunDoc {
+  id: string; // deterministic: e.g. daily-digest_YYYY-MM-DD
+  organizationId: string;
+  jobName: "daily-digest";
+  dateKey: string;
+  status: JobRunStatus;
+  triggeredBy: string;
+  summary: {
+    overdueTasksCount: number;
+    dueFollowupsCount: number;
+    upcomingShootsCount: number;
+    overdueInvoicesDetected: number;
+    invoicesTransitionedOverdue: number;
+    notificationsCreated: number;
+  };
+  errorMessage?: string;
+  startedAt: string;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }

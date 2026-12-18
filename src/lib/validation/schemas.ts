@@ -15,6 +15,7 @@ import {
   ENGAGEMENT_TYPES,
   EXPENSE_STATUSES,
   FILE_CATEGORIES,
+  METRIC_SOURCES,
   PENDING_PARTIES,
   PLATFORMS,
   PRIORITIES,
@@ -59,6 +60,22 @@ export const organizationSettingsSchema = z.object({
   timezone: z.string().trim().min(1).default(DEFAULT_TIMEZONE),
   defaultCurrency: currencySchema,
   deliverableCountingRule: z.enum(DELIVERABLE_COUNTING_RULES).default("CREATIVE"),
+  tagline: z.string().trim().max(200).optional(),
+  registeredAddress: z.string().trim().max(400).optional(),
+  billingEmail: z.string().trim().email().optional().or(z.literal("")),
+  billingPhone: z.string().trim().max(40).optional(),
+  website: z.string().trim().max(120).optional(),
+  gstin: z.string().trim().max(20).optional(),
+  pan: z.string().trim().max(20).optional(),
+  bankAccountName: z.string().trim().max(120).optional(),
+  bankAccountType: z.string().trim().max(40).optional(),
+  bankAccountNumber: z.string().trim().max(40).optional(),
+  bankIfsc: z.string().trim().max(20).optional(),
+  bankNameBranch: z.string().trim().max(160).optional(),
+  upiId: z.string().trim().max(120).optional(),
+  defaultPaymentTerms: z.string().trim().max(80).optional(),
+  defaultInvoiceNotes: z.string().trim().max(2000).optional(),
+  signatoryLabel: z.string().trim().max(120).optional(),
   schemaVersion: z.number().int().positive().default(CURRENT_SCHEMA_VERSION),
 });
 
@@ -101,7 +118,7 @@ export const updateMemberSchema = z
   });
 
 export const createBrandSchema = z.object({
-  brandCode: brandCodeSchema,
+  brandCode: brandCodeSchema.optional(),
   name: z.string().trim().min(2).max(120),
   legalName: z.string().trim().max(160).optional(),
   sector: z.string().trim().max(100).optional(),
@@ -117,6 +134,9 @@ export const createBrandSchema = z.object({
   startDate: isoDateSchema.optional(),
   renewalDate: isoDateSchema.optional(),
   accountManagerId: z.string().trim().min(1).optional(),
+  billingAddress: z.string().trim().max(400).optional(),
+  gstin: z.string().trim().max(20).optional(),
+  placeOfSupply: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(4000).optional(),
 });
 
@@ -224,39 +244,61 @@ export const approvalDecisionSchema = z
     },
   );
 
-export const createPublicationSchema = z.object({
-  brandId: z.string().trim().min(1),
-  contentId: z.string().trim().min(1),
-  platform: z.enum(PLATFORMS),
-  scheduledAt: isoTimestampSchema.optional(),
-  status: z.enum(PUBLICATION_STATUSES).default("DRAFT"),
-});
+export const createPublicationSchema = z
+  .object({
+    brandId: z.string().trim().min(1),
+    contentId: z.string().trim().min(1),
+    platform: z.enum(PLATFORMS),
+    scheduledAt: isoTimestampSchema.optional(),
+    status: z
+      .enum(PUBLICATION_STATUSES)
+      .refine((s) => s !== "PUBLISHED", {
+        message: "Use mark-published workflow to mark a post PUBLISHED.",
+      })
+      .default("DRAFT"),
+  })
+  .refine((val) => val.status !== "SCHEDULED" || Boolean(val.scheduledAt), {
+    message: "Scheduled publications require a scheduledAt timestamp.",
+    path: ["scheduledAt"],
+  });
 
 export const markPublishedSchema = z.object({
   publishedAt: isoTimestampSchema,
   postUrl: z.string().url(),
+  publishedById: z.string().trim().min(1).optional(),
 });
 
-export const createInvoiceSchema = z.object({
-  brandId: z.string().trim().min(1),
-  invoiceNumber: z.string().trim().min(2).max(50),
-  billingPeriodStart: isoDateSchema,
-  billingPeriodEnd: isoDateSchema,
-  dueAt: isoTimestampSchema.optional(),
-  currency: currencySchema,
-  lineItems: z
-    .array(
-      z.object({
-        description: z.string().trim().min(1).max(300),
-        quantity: z.number().int().positive().max(10000),
-        unitAmountPaise: paiseSchema,
-      }),
-    )
-    .min(1)
-    .max(50),
-  taxPaise: paiseSchema.default(0),
-  notes: z.string().trim().max(2000).optional(),
-});
+export const createInvoiceSchema = z
+  .object({
+    brandId: z.string().trim().min(1),
+    clientContactName: z.string().trim().max(120).optional(),
+    invoiceNumber: z.string().trim().min(2).max(50),
+    billingPeriodStart: isoDateSchema,
+    billingPeriodEnd: isoDateSchema,
+    dueAt: isoTimestampSchema.optional(),
+    paymentTerms: z.string().trim().max(80).optional(),
+    taxLabel: z.string().trim().max(80).optional(),
+    currency: currencySchema,
+    lineItems: z
+      .array(
+        z.object({
+          description: z.string().trim().min(1).max(300),
+          details: z.string().trim().max(400).optional(),
+          sacCode: z.string().trim().max(20).optional(),
+          quantity: z.number().int().positive().max(10000),
+          unitAmountPaise: paiseSchema,
+        }),
+      )
+      .min(1)
+      .max(50),
+    taxPaise: paiseSchema.default(0),
+    invoiceFileId: z.string().trim().min(1).optional(),
+    notes: z.string().trim().max(2000).optional(),
+  })
+  .refine((v) => v.billingPeriodEnd >= v.billingPeriodStart, {
+    message: "billingPeriodEnd must be on or after billingPeriodStart.",
+    path: ["billingPeriodEnd"],
+  });
 
 export const recordPaymentSchema = z.object({
   amountPaise: positivePaiseSchema,
@@ -264,6 +306,7 @@ export const recordPaymentSchema = z.object({
   paidAt: isoTimestampSchema,
   method: z.string().trim().min(2).max(60),
   transactionReference: z.string().trim().min(1).max(120),
+  proofFileId: z.string().trim().min(1).optional(),
   idempotencyKey: z.string().trim().min(8).max(128),
   notes: z.string().trim().max(1000).optional(),
 });
@@ -278,6 +321,9 @@ export const createExpenseSchema = z.object({
   currency: currencySchema,
   paymentMethod: z.string().trim().min(2).max(60),
   status: z.enum(EXPENSE_STATUSES).default("PENDING"),
+  paidById: z.string().trim().min(1).optional(),
+  paidAt: isoTimestampSchema.optional(),
+  receiptFileId: z.string().trim().min(1).optional(),
   brandId: z.string().trim().min(1).optional(),
   notes: z.string().trim().max(2000).optional(),
 });
@@ -456,4 +502,146 @@ export const updateTaskSchema = z
 
 export const createApprovalFeedbackSchema = z.object({
   body: z.string().trim().min(1).max(4000),
+});
+
+export const updatePublicationSchema = z
+  .object({
+    platform: z.enum(PLATFORMS).optional(),
+    scheduledAt: isoTimestampSchema.nullable().optional(),
+    status: z
+      .enum(PUBLICATION_STATUSES)
+      .refine((s) => s !== "PUBLISHED", {
+        message: "Use /mark-published endpoint to mark a publication PUBLISHED.",
+      })
+      .optional(),
+    postUrl: z.string().url().nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one publication field must be provided.",
+  });
+
+const nonNegIntMetric = z.number().int().min(0).max(1_000_000_000);
+
+export const createPublicationMetricSchema = z
+  .object({
+    capturedAt: isoTimestampSchema,
+    reach: nonNegIntMetric.optional(),
+    views: nonNegIntMetric.optional(),
+    likes: nonNegIntMetric.optional(),
+    comments: nonNegIntMetric.optional(),
+    shares: nonNegIntMetric.optional(),
+    saves: nonNegIntMetric.optional(),
+    storyFrames: nonNegIntMetric.optional(),
+    source: z.enum(METRIC_SOURCES).default("MANUAL"),
+    notes: z.string().trim().max(1000).optional(),
+  })
+  .refine(
+    (val) =>
+      val.reach !== undefined ||
+      val.views !== undefined ||
+      val.likes !== undefined ||
+      val.comments !== undefined ||
+      val.shares !== undefined ||
+      val.saves !== undefined ||
+      val.storyFrames !== undefined,
+    {
+      message: "Provide at least one performance metric value.",
+    },
+  );
+
+export const updateCommunicationSchema = z
+  .object({
+    contactId: z.string().trim().min(1).nullable().optional(),
+    occurredAt: isoTimestampSchema.optional(),
+    channel: z.enum(COMMUNICATION_CHANNELS).optional(),
+    summary: z.string().trim().min(2).max(4000).optional(),
+    pendingFrom: z.enum(PENDING_PARTIES).optional(),
+    followUpAt: isoTimestampSchema.nullable().optional(),
+    status: z.enum(COMMUNICATION_STATUSES).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one communication field must be provided.",
+  });
+
+export const resolveCommunicationSchema = z.object({
+  resolutionNotes: z.string().trim().max(1000).optional(),
+});
+
+export const updateInvoiceSchema = z
+  .object({
+    invoiceNumber: z.string().trim().min(2).max(50).optional(),
+    clientContactName: z.string().trim().max(120).nullable().optional(),
+    billingPeriodStart: isoDateSchema.optional(),
+    billingPeriodEnd: isoDateSchema.optional(),
+    dueAt: isoTimestampSchema.nullable().optional(),
+    paymentTerms: z.string().trim().max(80).nullable().optional(),
+    taxLabel: z.string().trim().max(80).nullable().optional(),
+    lineItems: z
+      .array(
+        z.object({
+          description: z.string().trim().min(1).max(300),
+          details: z.string().trim().max(400).optional(),
+          sacCode: z.string().trim().max(20).optional(),
+          quantity: z.number().int().positive().max(10000),
+          unitAmountPaise: paiseSchema,
+        }),
+      )
+      .min(1)
+      .max(50)
+      .optional(),
+    taxPaise: paiseSchema.optional(),
+    invoiceFileId: z.string().trim().min(1).nullable().optional(),
+    notes: z.string().trim().max(2000).nullable().optional(),
+    status: z.enum(["DRAFT", "CANCELLED"]).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one invoice field must be provided.",
+  });
+
+export const issueInvoiceSchema = z.object({
+  issuedAt: isoTimestampSchema.optional(),
+  dueAt: isoTimestampSchema,
+  invoiceFileId: z.string().trim().min(1).optional(),
+});
+
+export const refundPaymentSchema = z.object({
+  paymentId: z.string().trim().min(1),
+  amountPaise: positivePaiseSchema,
+  refundedAt: isoTimestampSchema,
+  method: z.string().trim().min(2).max(60).default("BANK_TRANSFER"),
+  transactionReference: z.string().trim().min(1).max(120),
+  reason: z.string().trim().min(3).max(1000),
+  idempotencyKey: z.string().trim().min(8).max(128),
+});
+
+export const updateExpenseSchema = z
+  .object({
+    category: z.string().trim().min(2).max(80).optional(),
+    vendorOrPayee: z.string().trim().min(2).max(160).optional(),
+    description: z.string().trim().min(2).max(500).optional(),
+    incurredAt: isoTimestampSchema.optional(),
+    amountPaise: positivePaiseSchema.optional(),
+    paymentMethod: z.string().trim().min(2).max(60).optional(),
+    status: z.enum(EXPENSE_STATUSES).optional(),
+    paidById: z.string().trim().min(1).nullable().optional(),
+    paidAt: isoTimestampSchema.nullable().optional(),
+    receiptFileId: z.string().trim().min(1).nullable().optional(),
+    brandId: z.string().trim().min(1).nullable().optional(),
+    notes: z.string().trim().max(2000).nullable().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one expense field must be provided.",
+  });
+
+export const markNotificationReadSchema = z.object({
+  read: z.boolean().default(true),
+});
+
+export const markAllNotificationsReadSchema = z.object({
+  action: z.literal("mark_all_read").default("mark_all_read"),
+});
+
+export const dailyDigestJobSchema = z.object({
+  dateKey: isoDateSchema.optional(),
+  force: z.boolean().optional().default(false),
 });

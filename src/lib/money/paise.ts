@@ -43,6 +43,8 @@ export function assertSameCurrency(expected: string, actual: string): void {
 
 export interface RawLineItemInput {
   description: string;
+  details?: string;
+  sacCode?: string;
   quantity: number;
   unitAmountPaise: number;
 }
@@ -71,8 +73,12 @@ export function calculateInvoiceTotals(
     const unit = assertNonNegativePaise(item.unitAmountPaise, `lineItems[${idx}].unitAmountPaise`);
     const lineTotalPaise = assertIntegerPaise(item.quantity * unit, "lineTotalPaise");
     subtotalPaise = addPaise(subtotalPaise, lineTotalPaise);
+    const trimmedDetails = item.details?.trim();
+    const trimmedSac = item.sacCode?.trim();
     return {
       description: item.description.trim(),
+      ...(trimmedDetails ? { details: trimmedDetails } : {}),
+      ...(trimmedSac ? { sacCode: trimmedSac } : {}),
       quantity: item.quantity,
       unitAmountPaise: unit,
       lineTotalPaise,
@@ -110,4 +116,19 @@ export function formatMoneyFromPaise(
     return `${prefix}${formattedMajor}`;
   }
   return `${prefix}${formattedMajor}.${String(minor).padStart(2, "0")}`;
+}
+
+/**
+ * Parses a decimal major-currency string (e.g. "12500.50") into exact integer minor units (paise)
+ * without using IEEE-754 floating-point multiplication.
+ */
+export function parseMajorToPaise(input: string): number {
+  const cleaned = input.trim().replaceAll(",", "");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+    throw new Error(`Invalid monetary amount: "${input}". Expected positive amount with up to 2 decimals.`);
+  }
+  const [majorStr, minorRaw = ""] = cleaned.split(".");
+  const major = Number.parseInt(majorStr ?? "0", 10);
+  const minor = Number.parseInt(minorRaw.padEnd(2, "0"), 10);
+  return assertIntegerPaise(major * 100 + minor, "parsedPaise");
 }
