@@ -59,7 +59,8 @@ curl -fsS https://tcu-os.pages.dev/api/v1/health
   - Body: `{ "month": "YYYY-MM", "mode": "both" | "plans" | "invoices", "dryRun": false }`
   - Auth: `Authorization: Bearer $CRON_SECRET` (or Admin with `invoices:create` + `deliverablePlans:create`) — also triggerable from **Finance → Monthly Rollover**.
   - Idempotency: Plans use deterministic IDs (`{brandId}_{YYYY-MM}`); invoices skip any active/non-cancelled invoice matching the same `brandId` + `billingPeriodStart`.
-- **Client Approval Share Links:** Generated per approval via `POST /api/v1/approvals/[approvalId]/share-link` (revoked via `DELETE`). Raw tokens are never stored—only SHA-256 hashes under `clientShareLinks/{tokenHash}` with 14-day expiry. Public view/decision route: `/share/approvals/[token]`.
+- **Client Approval Share Links:** Generated per approval via `POST /api/v1/production/approvals/[approvalId]/share-link` (revoked via `DELETE`). Raw tokens are never stored—only SHA-256 hashes under `clientShareLinks/{tokenHash}` with 14-day expiry. Public view/decision route: `/share/approvals/[token]`.
+- **In-App Alert Automation (No Email Integration):** Email/Resend integration has been intentionally removed. Notifications for new DMs, meeting invites, role/access updates, tasks, approvals, shoots, and daily digests are delivered via the in-app alert system (`organizations/tcu/notifications` through `createNotifications` in `src/features/notifications/services/notification-writer.ts`).
 
 ---
 
@@ -80,6 +81,6 @@ curl -fsS https://tcu-os.pages.dev/api/v1/health
 
 ## 5. Incident & Access Revocation Runbooks
 
-- **Revoke User Access Immediately:** Disable/deactivate member in `/team` (`isActive: false`) -> server session checks + Firestore rules immediately block all reads/writes, even for active cookies.
+- **Revoke User Access Immediately:** Disable/deactivate member in `/people/team` (`isActive: false`) -> server session checks + Firestore rules immediately block all reads/writes, even for active cookies.
 - **Secret Rotation:** Rotate R2 API token or `CRON_SECRET` in Cloudflare Workers secrets and update Firebase Service Account key if compromised (revoke old key in Google Cloud IAM after rollout).
 - **App Rollback:** Redeploy the previous healthy Worker version in Cloudflare Dashboard → Workers & Pages → `tcu-os` → Deployments.

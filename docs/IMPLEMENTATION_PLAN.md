@@ -28,10 +28,11 @@
 | **Phase 3 — Production & Approvals** | **Completed** | Shoots calendar & crew overlap detection, Production tasks & Team workload, Editing queue with R2 draft uploads, Internal & Client Approval queues |
 | **Phase 4 — Publishing, Comms & Reports** | **Completed** | Publishing tracker & `mark-published`, append-only metric snapshots, Communications log & follow-ups, Read models (`dashboardSummaries`, `monthlyBrandStats`), Global Search, UTF-8 CSV exports |
 | **Phase 5 — Finance & PDF Invoices** | **Completed** | Integer-paise Invoices, idempotent Firestore transactions for Partial Payments & Refunds, Internal Expenses + R2 receipts, Finance reconciliation, Print-to-PDF (`/print`) + binary `.pdf` export (`/pdf`) with TCU logo, Bank of Maharashtra & UPI details |
-| **Phase 6 — Notifications, Automation & Hardening** | **Completed** | In-app notifications feed (`/notifications`, `/api/v1/notifications`), header live `<Bell>` unread popover, automatic triggers (task, approval, shoot), idempotent `Asia/Kolkata` Daily Ops Digest (`/api/v1/jobs/daily-digest` via `jobRuns/daily-digest_YYYY-MM-DD`) + overdue invoice transition, expanded `firestore.rules`, security headers |
-| **Performance & UX** | **Completed** | Route `loading.tsx` skeletons, `next/dynamic` code-splitting, Overview `<Suspense>` streaming, `DataTable` `IntersectionObserver` pagination, collapsible workflow sidebar, Command Center dashboard, brand-name-only UI (no `BRxx` prefixes) |
-| **Phase 7 — Deployment Readiness, E2E & Ops** | **Completed & Deployed** | Deployed `firestore.rules` & `firestore.indexes.json` to `tcu-os`; created and deployed Cloudflare Pages project `tcu-os` (`https://tcu-os.pages.dev`) with 18 production secrets (`ENABLE_AUTH=true`, `CRON_SECRET`, Firebase, R2); added `scripts/patch-protobuf-cloudflare.mjs` (`postinstall`), `scripts/build-pages.mjs`, Playwright E2E suite, CI workflows, `/api/v1/health`, `docs/OPERATIONS_RUNBOOK.md` |
-| **Phase 8 — Simplification, 5-Role RBAC, Automation & Client Portal** | **Completed** | Simplified 6-tab UI & Dashboard + final visual retouch; official 5 TCU RBAC roles (`FOUNDER_DIRECTOR`, `HR_MANAGER_PR`, `EVENT_FULLSTACK_DEV`, `UI_UX_GRAPHIC_DESIGNER`, `EXECUTIVE_MANAGER`) + `/team` Edit Access modal; open email/Google auth with `tcu-os.pages.dev` Firebase authorized domain & native Workers OAuth2 token fix; Brand Archive/Restore; branded 404; Monthly Rollover automation (`/api/v1/jobs/monthly-rollover` + Finance modal); Resend email adapter (`src/server/services/email.ts`); Shareable Client Approval Links (`/share/approvals/[token]`) |
+| **Phase 6 — Notifications, Automation & Hardening** | **Completed** | In-app notifications feed (`/account/notifications`, `/api/v1/account/notifications`), header live `<Bell>` unread popover, automatic triggers (task, approval, shoot, DM, meeting, role change), idempotent `Asia/Kolkata` Daily Ops Digest (`/api/v1/jobs/daily-digest` via `jobRuns/daily-digest_YYYY-MM-DD`) + overdue invoice transition, expanded `firestore.rules`, security headers |
+| **Performance & UX** | **Completed** | Shimmer route `loading.tsx` skeletons with slow-network hint, `next/dynamic` code-splitting, Overview `<Suspense>` streaming, `DataTable` `IntersectionObserver` pagination, simplified 6-tab sidebar, Slate Atelier eye-comforting theme, PNG app icon (`/icon.png`, `/brand/tcu-icon.png`), smooth route transitions & personalized stacked-layer TCU loader, animated 404 page |
+| **Phase 7 — Deployment Readiness, E2E & Ops** | **Completed & Deployed** | Deployed `firestore.rules` & `firestore.indexes.json` to `tcu-os`; created and deployed Cloudflare Pages project `tcu-os` (`https://tcu-os.pages.dev`) with production secrets (`ENABLE_AUTH=true`, `CRON_SECRET`, Firebase, R2); added `scripts/patch-protobuf-cloudflare.mjs` (`postinstall`), `scripts/build-pages.mjs`, Playwright E2E suite, CI workflows, `/api/v1/health`, `docs/OPERATIONS_RUNBOOK.md` |
+| **Phase 8 — Simplification, 5-Role RBAC, Automation & Client Portal** | **Completed** | Simplified 6-tab UI & Dashboard; official 5 TCU RBAC roles (`FOUNDER_DIRECTOR`, `HR_MANAGER_PR`, `EVENT_FULLSTACK_DEV`, `UI_UX_GRAPHIC_DESIGNER`, `EXECUTIVE_MANAGER`) + `/people/team` Edit Access modal; open email/Google auth with `tcu-os.pages.dev` Firebase authorized domain & native Workers OAuth2 token fix; Brand Archive/Restore; Monthly Rollover automation (`/api/v1/jobs/monthly-rollover` + Finance modal); email integration removed in favor of in-app alerts; Shareable Client Approval Links (`/share/approvals/[token]`) |
+| **Phase 9 — Org Chart Flowchart, Connect & Full Path Restructure** | **Completed** | Restructured codebase into `src/features/<domain>/{components,services}/`, grouped dashboard routes (`/brands/communications`, `/production/*`, `/finance/reports`, `/people/{team,connect}`, `/account/*`), and standardized `/api/v1/*` paths (no redirects); added interactive hierarchical Org Chart flowchart (`/people/team?tab=orgchart`) open to all active users with designation & contact details; added Dashboard Team & Org Chart preview card; added Connect messaging & Jitsi Meet video calls (`/people/connect`) with automated in-app alerts |
 
 ### Remaining User / Hosting Launch Actions
 
@@ -211,8 +212,8 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
    - Implement `src/lib/dates/` (`YYYY-MM-DD` validation, UTC `Timestamp` conversion, `Asia/Kolkata` display).
    - Implement Zod schemas (`src/lib/validation/`) for all Firestore entities (`Organization`, `Member`, `Brand`, `BrandContact`, `Package`, `BrandPackage`, `ContentItem`, `Shoot`, `ProductionTask`, `Approval`, `ApprovalFeedback`, `Publication`, `PublicationMetric`, `DeliverablePlan`, `Invoice`, `Payment`, `Expense`, `Communication`, `FileAsset`, `AuditEvent`, `Notification`) including `schemaVersion`.
 2. **Authentication & Invitation-Only Onboarding:**
-   - Configure Firebase Auth + server-side HTTP-only session cookie endpoints (`/api/v1/auth/session`, `/api/v1/auth/logout`, `/api/v1/me`).
-   - Implement invitation flow (`POST /api/v1/invitations`, invite acceptance, `PATCH /api/v1/users/:userId` for role/active state).
+   - Configure Firebase Auth + server-side HTTP-only session cookie endpoints (`/api/v1/auth/session`, `/api/v1/auth/logout`, `/api/v1/auth/me`).
+   - Implement invitation flow (`POST /api/v1/people/invitations`, invite acceptance, `PATCH /api/v1/people/users/:userId` for role/active state).
    - Deactivation syncs `members/{uid}.isActive = false` and revokes Firebase Auth refresh tokens / disables user (`admin.auth().revokeRefreshTokens` + `updateUser(uid, { disabled: true })`).
 3. **RBAC & Dual Security Enforcement:**
    - Implement central RBAC policy engine (`src/server/permissions/`) mapping all 10 roles (`OWNER`, `ADMIN`, `OPS_MANAGER`, `ACCOUNT_MANAGER`, `CONTENT_STRATEGIST`, `PRODUCTION`, `EDITOR`, `PUBLISHER`, `FINANCE`, `VIEWER`) and `assignedBrandIds` + explicit permission overrides.
@@ -246,7 +247,7 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
    - Views: Kanban Board by `workflowStatus`, Sortable Table, Calendar, and "My Content".
    - Content Detail view aggregating linked shoots, tasks, editing/review timeline, approvals, publications, and activity history.
    - State transition guard enforcing valid `workflowStatus` transitions (`BACKLOG` → `PLANNED` → `IN_PRODUCTION` → `IN_REVIEW` → `APPROVED` → `READY_TO_PUBLISH` → `PUBLISHED`, plus `REVISION` reopen and `CANCELLED` with reason).
-3. **Monthly Deliverable Plans (`/api/v1/deliverable-plans`):**
+3. **Monthly Deliverable Plans (`/api/v1/brands/deliverable-plans`):**
    - Plan CRUD per brand and billing period (`periodStart`, `periodEnd`, `targets` map by content type).
    - Deliverable counting engine honoring the configured counting rule (`CREATIVE` vs per-placement) and authorized manual delivery exceptions (requiring reason + actor + audit event).
    - Progress calculation (`target`, `delivered`, `remaining`, `completionPercent` with zero-target guard) and pacing warning.
@@ -261,7 +262,7 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
 
 **Goal:** Coordinate shoots, crew, tasks, editing drafts, and auditable internal/client approvals.
 
-1. **Shoot Management (`/shoots`, `/api/v1/shoots`):**
+1. **Shoot Management (`/shoots`, `/api/v1/production/shoots`):**
    - Shoot CRUD linked to one brand and `contentIds[]`, with `startsAt`, `endsAt`, `timezone`, `location`, `shootType`, `shotList[]`, `props[]`, `crew[]`, and `rawFootage` handoff link.
    - Calendar (month/week/agenda) and Shoot Detail views.
    - Server-side & UI **crew scheduling conflict detector** warning when a crew member has overlapping `startsAt`–`endsAt` shoots.
@@ -273,9 +274,9 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
 3. **Editing Queue & File Assets (`/editing`, `/api/v1/files`):**
    - Editing Queue grouped by status with "My Queue" filter for editors and cross-brand/overdue filters for managers.
    - Cloud Storage signed upload/download flow (`POST /api/v1/files/upload-url`, `POST /api/v1/files/complete`, `GET /api/v1/files/:fileId/download-url`) validating MIME type, extension, byte size, and entity-level permission before issuing short-lived URLs.
-4. **Approvals Workflow (`/approvals`, `/api/v1/approvals`):**
+4. **Approvals Workflow (`/approvals`, `/api/v1/production/approvals`):**
    - Two distinct queues: **Internal Review** (`INTERNAL`) and **Client Approval** (`CLIENT`, logged internally by Account Manager/Director).
-   - Submit draft for review (`POST /api/v1/approvals`), append feedback (`approvalFeedback/{feedbackId}`), and decide (`POST /api/v1/approvals/:approvalId/decisions`).
+   - Submit draft for review (`POST /api/v1/production/approvals`), append feedback (`approvalFeedback/{feedbackId}`), and decide (`POST /api/v1/production/approvals/:approvalId/decisions`).
    - **Firestore Transaction** on decision: validates reviewer permission, requires non-empty feedback for `REVISION_REQUIRED` or `REJECTED`, updates approval status + `decidedAt`, increments `revisionNumber` & returns content to `IN_PRODUCTION` on revision (or advances on approval), writes `approvalFeedback`, and appends `auditEvents` record.
 
 **Exit Criteria:**
@@ -288,15 +289,15 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
 
 **Goal:** Separate scheduled vs. published delivery, capture insights, and deliver the Overview Dashboard.
 
-1. **Publishing Tracker & Metrics (`/publishing`, `/api/v1/publications`):**
+1. **Publishing Tracker & Metrics (`/publishing`, `/api/v1/production/publications`):**
    - Create one `publications/{publicationId}` document per content/platform placement (`DRAFT`, `SCHEDULED`, `PUBLISHED`, `MISSED`, `CANCELLED`).
    - Calendar and list views clearly distinguishing `SCHEDULED` vs `PUBLISHED` (passing `scheduledAt` never auto-marks a post published).
-   - `POST /api/v1/publications/:publicationId/mark-published` requires actual `publishedAt`, `postUrl`, and `publishedById`; triggers deliverable progress recalculation.
-   - `POST /api/v1/publications/:publicationId/metrics` appends `publicationMetrics/{metricId}` snapshots (`reach`, `views`, `likes`, `comments`, `shares`, `saves`, `storyFrames`, `source`) without overwriting publication metadata; calculates explicit engagement rate only when `reach > 0`.
-2. **Client Communications Log (`/communications`, `/api/v1/communications`):**
+   - `POST /api/v1/production/publications/:publicationId/mark-published` requires actual `publishedAt`, `postUrl`, and `publishedById`; triggers deliverable progress recalculation.
+   - `POST /api/v1/production/publications/:publicationId/metrics` appends `publicationMetrics/{metricId}` snapshots (`reach`, `views`, `likes`, `comments`, `shares`, `saves`, `storyFrames`, `source`) without overwriting publication metadata; calculates explicit engagement rate only when `reach > 0`.
+2. **Client Communications Log (`/communications`, `/api/v1/brands/communications`):**
    - Log interactions by channel (`WHATSAPP`, `EMAIL`, `CALL`, `MEETING`, `OTHER`), `pendingFrom` (`TCU`, `CLIENT`, `VENDOR`, `NONE`), `followUpAt`, and resolution status.
    - Attention highlighting for follow-ups due today or overdue.
-3. **Read Models, Overview Dashboard, Global Search & CSV Exports (`/overview`, `/reports`, `/api/v1/dashboard`, `/api/v1/reports`):**
+3. **Read Models, Overview Dashboard, Global Search & CSV Exports (`/overview`, `/reports`, `/api/v1/dashboard`, `/api/v1/finance/reports`):**
    - Build `dashboardSummaries` and `monthlyBrandStats` updater services + reconciliation helper.
    - Overview Dashboard KPI strip (Active Brands, Content in Production, Pending Approvals, Published This Month, Outstanding Receivables [finance-gated], Expenses This Month [finance-gated]) with drill-down links to filtered views, plus pipeline, upcoming shoots/posts, overdue tasks/follow-ups, team workload snapshot, and recent activity feed.
    - Permission-aware Global Search across brands, content, tasks, shoots, invoices (gated), and communications.
@@ -312,12 +313,12 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
 
 **Goal:** Deliver exact-precision client billing, collections, and separate internal expense tracking.
 
-1. **Invoices (`/finance/invoices`, `/api/v1/invoices`):**
+1. **Invoices (`/finance/invoices`, `/api/v1/finance/invoices`):**
    - Server-only Admin SDK routes restricted to `OWNER`, `ADMIN`, `FINANCE` (plus configurable `OPS_MANAGER` / `ACCOUNT_MANAGER` read policy).
    - Invoice draft creation with bounded `lineItems[]` (`quantity`, `unitAmountPaise`), tax fields, billing period, and server-calculated `subtotalPaise`, `taxPaise`, `totalPaise`, `outstandingPaise` (never trusting client totals).
-   - Issue workflow (`POST /api/v1/invoices/:invoiceId/issue`) sets `issuedAt`, `dueAt`, `status: "ISSUED"`, and writes audit event.
+   - Issue workflow (`POST /api/v1/finance/invoices/:invoiceId/issue`) sets `issuedAt`, `dueAt`, `status: "ISSUED"`, and writes audit event.
    - Invoice PDF attachment via private Cloud Storage + authorized signed download URL.
-2. **Partial Payments & Idempotency (`/api/v1/invoices/:invoiceId/payments`):**
+2. **Partial Payments & Idempotency (`/api/v1/finance/invoices/:invoiceId/payments`):**
    - Validate invoice state (`ISSUED` / `PARTIALLY_PAID` / `OVERDUE`), currency match, positive `amountPaise`, and overpayment guard (`amountPaise <= outstandingPaise`).
    - Use deterministic `idempotencyKey` document (e.g., `organizations/{orgId}/paymentIdempotency/{key}`) inside a **Firestore transaction** to:
      - Prevent duplicate payment creation on network retries.
@@ -325,7 +326,7 @@ tcu-agency-os/ (workspace root: d:\TCU Ops)
      - Update `invoices/{invoiceId}` (`paidPaise`, `outstandingPaise`, `status` → `PARTIALLY_PAID` or `PAID`).
      - Append `auditEvents` record.
    - Explicit refund / credit note action (never mutating historical payment amounts).
-3. **Internal Expenses (`/finance/expenses`, `/api/v1/expenses`):**
+3. **Internal Expenses (`/finance/expenses`, `/api/v1/finance/expenses`):**
    - Strictly separate from client invoices; supports `category`, `vendorOrPayee`, `incurredAt`, `amountPaise`, `paymentMethod`, `status` (`PLANNED`, `PENDING`, `PAID`, `CANCELLED`), `paidById`, optional `brandId` attribution, and private receipt file upload.
 4. **Finance Reporting & Overdue/Reconciliation Jobs (`/finance`, `/api/v1/finance/summary`):**
    - Separate display of Invoiced Value, Collected Cash, Outstanding Receivables, Overdue Receivables, Paid Expenses, and Net Recorded Cash Movement (`collected - paid expenses`, explicitly labeled non-statutory).

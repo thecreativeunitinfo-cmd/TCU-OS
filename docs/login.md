@@ -12,7 +12,7 @@ TCU Agency OS is **invitation-only** for internal team members, with separate **
 
 1. **Sign Up / Accept Invitation (`/signup`):** First-time invited users register at [signup/page.tsx](file:///d:/TCU%20Ops/src/app/signup/page.tsx):
    - **Email & Password:** Calls `POST /api/v1/auth/signup` ([signup/route.ts](file:///d:/TCU%20Ops/src/app/api/v1/auth/signup/route.ts)), which verifies an active `PENDING` non-expired invitation, creates the Firebase Auth account, provisions `organizations/tcu/members/{uid}` + `users/{uid}`, marks the invitation `ACCEPTED`, syncs custom claims, and writes an `INVITATION_ACCEPTED` audit event—then signs in and exchanges for a session cookie.
-   - **Google:** Signs in via Google popup, verifies a pending invitation, and activates membership via `POST /api/v1/invitations/accept`.
+   - **Google:** Signs in via Google popup, verifies a pending invitation, and activates membership via `POST /api/v1/people/invitations/accept`.
 2. **Sign In (`/login`):** Returning users sign in at [login/page.tsx](file:///d:/TCU%20Ops/src/app/login/page.tsx) via Email/Password or Google.
 3. **Session Exchange (`POST /api/v1/auth/session`):** [session/route.ts](file:///d:/TCU%20Ops/src/app/api/v1/auth/session/route.ts) verifies an active `organizations/tcu/members/{uid}` (`isActive === true`) or a `PENDING` invitation and mints an HTTP-only `tcu_session` cookie (5-day expiration).
 4. **Route & API Protection:** Every dashboard page under `(dashboard)` checks `requireSession()` in [layout.tsx](file:///d:/TCU%20Ops/src/app/%28dashboard%29/layout.tsx) (using `verifySessionCookie(..., true)` so revoked/disabled accounts are rejected immediately).
@@ -74,7 +74,7 @@ Running `npm run seed` executes [seed.ts](file:///d:/TCU%20Ops/scripts/seed.ts),
 
 ## 4. Inviting Additional Team Members
 
-Once signed in as `OWNER` or `ADMIN`, invite team members via `POST /api/v1/invitations`:
+Once signed in as `OWNER` or `ADMIN`, invite team members via `POST /api/v1/people/invitations`:
 
 ```json
 {
@@ -94,7 +94,7 @@ Supported roles (defined in [domain.ts](file:///d:/TCU%20Ops/src/types/domain.ts
 > **Temporary Local Bypass (`ENABLE_AUTH=false`):** Setting `ENABLE_AUTH=false` in `.env.local` bypasses cookie verification strictly for local development (`next dev`). Always set `ENABLE_AUTH=true` in staging and production environments.
 
 ### Deactivating a User
-Updating `isActive: false` via `PATCH /api/v1/users/{userId}` immediately:
+Updating `isActive: false` via `PATCH /api/v1/people/users/{userId}` immediately:
 1. Marks `organizations/tcu/members/{uid}.isActive = false`.
 2. Disables the user in Firebase Auth (`disabled: true`) and revokes refresh tokens.
 3. Records a `MEMBER_UPDATED` event in `auditEvents`.
