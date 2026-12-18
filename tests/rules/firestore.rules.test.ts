@@ -59,6 +59,25 @@ describe("Firestore Security Rules", () => {
         brandId: "BR01",
         totalPaise: 2500000,
       });
+      await db.doc("organizations/tcu/notifications/n-am-1").set({
+        userId: "am-1",
+        title: "Assigned task",
+      });
+      await db.doc("organizations/tcu/notifications/n-owner-1").set({
+        userId: "owner-1",
+        title: "Owner digest",
+      });
+      await db.doc("organizations/tcu/communications/comm-1").set({
+        brandId: "BR01",
+        summary: "Client call",
+      });
+      await db.doc("organizations/tcu/communications/comm-2").set({
+        brandId: "BR02",
+        summary: "Other brand call",
+      });
+      await db.doc("organizations/tcu/jobRuns/daily-digest_2026-12-18").set({
+        status: "COMPLETED",
+      });
     });
   });
 
@@ -84,10 +103,28 @@ describe("Firestore Security Rules", () => {
     await assertFails(amDb.doc("organizations/tcu/brands/BR01").update({ name: "Tampered" }));
   });
 
-  it("blocks direct client access to finance collections", async () => {
+  it("blocks direct client access to finance and jobRuns collections", async () => {
     const ownerDb = testEnv.authenticatedContext("owner-1").firestore();
     const amDb = testEnv.authenticatedContext("am-1").firestore();
     await assertFails(ownerDb.doc("organizations/tcu/invoices/inv-1").get());
     await assertFails(amDb.doc("organizations/tcu/invoices/inv-1").get());
+    await assertFails(ownerDb.doc("organizations/tcu/jobRuns/daily-digest_2026-12-18").get());
+    await assertFails(ownerDb.doc("organizations/tcu/expenses/exp-1").get());
+  });
+
+  it("isolates notifications to recipient userId and denies client writes", async () => {
+    const amDb = testEnv.authenticatedContext("am-1").firestore();
+    const ownerDb = testEnv.authenticatedContext("owner-1").firestore();
+    await assertSucceeds(amDb.doc("organizations/tcu/notifications/n-am-1").get());
+    await assertFails(amDb.doc("organizations/tcu/notifications/n-owner-1").get());
+    await assertFails(ownerDb.doc("organizations/tcu/notifications/n-am-1").get());
+    await assertFails(amDb.doc("organizations/tcu/notifications/n-am-1").update({ readAt: "now" }));
+  });
+
+  it("scopes communications reads by assigned brandId and blocks writes", async () => {
+    const amDb = testEnv.authenticatedContext("am-1").firestore();
+    await assertSucceeds(amDb.doc("organizations/tcu/communications/comm-1").get());
+    await assertFails(amDb.doc("organizations/tcu/communications/comm-2").get());
+    await assertFails(amDb.doc("organizations/tcu/communications/comm-1").update({ status: "RESOLVED" }));
   });
 });

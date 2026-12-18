@@ -4,12 +4,26 @@ import {
   createApprovalFeedbackSchema,
   createBrandPackageSchema,
   createBrandSchema,
+  createCommunicationSchema,
   createDeliverablePlanSchema,
+  createExpenseSchema,
   createInvitationSchema,
   createInvoiceSchema,
+  createPublicationMetricSchema,
+  createPublicationSchema,
   createShootSchema,
   createTaskSchema,
+  dailyDigestJobSchema,
+  issueInvoiceSchema,
+  markAllNotificationsReadSchema,
+  markNotificationReadSchema,
+  recordPaymentSchema,
+  refundPaymentSchema,
   signupRequestSchema,
+  updateCommunicationSchema,
+  updateExpenseSchema,
+  updateInvoiceSchema,
+  updatePublicationSchema,
   updateShootSchema,
   updateTaskSchema,
 } from "@/lib/validation/schemas";
@@ -169,5 +183,129 @@ describe("Zod validation schemas", () => {
     expect(
       createApprovalFeedbackSchema.safeParse({ body: "Trim intro hook by 1.5s" }).success,
     ).toBe(true);
+  });
+
+  it("validates Phase 4 publication, metric, and communication schemas", () => {
+    expect(
+      createPublicationSchema.safeParse({
+        brandId: "BR01",
+        contentId: "c1",
+        platform: "INSTAGRAM",
+        status: "SCHEDULED",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createPublicationSchema.safeParse({
+        brandId: "BR01",
+        contentId: "c1",
+        platform: "INSTAGRAM",
+        status: "PUBLISHED",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createPublicationSchema.safeParse({
+        brandId: "BR01",
+        contentId: "c1",
+        platform: "INSTAGRAM",
+        status: "SCHEDULED",
+        scheduledAt: "2026-12-22T12:00:00.000Z",
+      }).success,
+    ).toBe(true);
+
+    expect(updatePublicationSchema.safeParse({ status: "PUBLISHED" }).success).toBe(false);
+
+    expect(
+      createPublicationMetricSchema.safeParse({
+        capturedAt: "2026-12-23T12:00:00.000Z",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      createPublicationMetricSchema.safeParse({
+        capturedAt: "2026-12-23T12:00:00.000Z",
+        reach: 1500,
+        likes: 85,
+        source: "MANUAL",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createCommunicationSchema.safeParse({
+        brandId: "BR01",
+        occurredAt: "2026-12-18T10:00:00.000Z",
+        channel: "WHATSAPP",
+        summary: "Confirmed shoot date",
+      }).success,
+    ).toBe(true);
+
+    expect(updateCommunicationSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("validates Phase 5 invoice, payment, refund, and expense schemas", () => {
+    expect(
+      createInvoiceSchema.safeParse({
+        brandId: "BR01",
+        invoiceNumber: "TCU-2026-009",
+        billingPeriodStart: "2026-12-31",
+        billingPeriodEnd: "2026-12-01",
+        currency: "INR",
+        lineItems: [{ description: "Retainer", quantity: 1, unitAmountPaise: 100000 }],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      issueInvoiceSchema.safeParse({
+        dueAt: "2026-12-25T12:00:00.000Z",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      recordPaymentSchema.safeParse({
+        amountPaise: 0,
+        currency: "INR",
+        paidAt: "2026-12-18T10:00:00.000Z",
+        method: "UPI",
+        transactionReference: "UTR1",
+        idempotencyKey: "12345678",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      refundPaymentSchema.safeParse({
+        paymentId: "pay-1",
+        amountPaise: 50000,
+        refundedAt: "2026-12-19T10:00:00.000Z",
+        transactionReference: "CN-1",
+        reason: "Duplicate client transfer",
+        idempotencyKey: "refund-key-123",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createExpenseSchema.safeParse({
+        expenseCode: "EXP-01",
+        category: "STUDIO",
+        vendorOrPayee: "Studio X",
+        description: "Full day lighting hire",
+        incurredAt: "2026-12-18T09:00:00.000Z",
+        amountPaise: 850000,
+        currency: "INR",
+        paymentMethod: "UPI",
+      }).success,
+    ).toBe(true);
+
+    expect(updateInvoiceSchema.safeParse({}).success).toBe(false);
+    expect(updateExpenseSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("validates Phase 6 notification and daily digest job schemas", () => {
+    expect(markNotificationReadSchema.safeParse({}).success).toBe(true);
+    expect(markNotificationReadSchema.safeParse({ read: false }).success).toBe(true);
+    expect(markAllNotificationsReadSchema.safeParse({ action: "mark_all_read" }).success).toBe(true);
+    expect(dailyDigestJobSchema.safeParse({}).success).toBe(true);
+    expect(dailyDigestJobSchema.safeParse({ dateKey: "2026-12-18", force: true }).success).toBe(true);
+    expect(dailyDigestJobSchema.safeParse({ dateKey: "2026-13-40" }).success).toBe(false);
   });
 });

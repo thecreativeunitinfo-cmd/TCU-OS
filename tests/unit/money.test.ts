@@ -6,6 +6,7 @@ import {
   assertSameCurrency,
   calculateInvoiceTotals,
   formatMoneyFromPaise,
+  parseMajorToPaise,
   subtractPaise,
 } from "@/lib/money/paise";
 
@@ -45,5 +46,13 @@ describe("integer paise money helpers", () => {
     expect(formatMoneyFromPaise(2500000, "INR")).toBe("₹25,000");
     expect(formatMoneyFromPaise(2500050, "INR")).toBe("₹25,000.50");
     expect(formatMoneyFromPaise(-100000, "INR")).toBe("-₹1,000");
+  });
+
+  it("parses major decimal strings to exact integer paise without float drift", () => {
+    expect(parseMajorToPaise("19.99")).toBe(1999);
+    expect(parseMajorToPaise("25,000.5")).toBe(2500050);
+    expect(parseMajorToPaise("0")).toBe(0);
+    expect(() => parseMajorToPaise("12.345")).toThrow();
+    expect(() => parseMajorToPaise("-10")).toThrow();
   });
 });
