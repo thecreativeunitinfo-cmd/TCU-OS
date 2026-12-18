@@ -6,6 +6,7 @@ import { getAdminDb, orgCollection } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
 import { requireBrandInOrg } from "@/server/services/brand-sync";
+import { emitNotificationsSafe } from "@/server/services/notification-writer";
 import { detectCrewConflicts } from "@/server/services/shoot-conflicts";
 import { CURRENT_SCHEMA_VERSION, type ShootDoc } from "@/types/domain";
 
@@ -130,6 +131,25 @@ export async function POST(req: NextRequest) {
         transaction: tx,
       });
     });
+
+    const crewNotifications = shoot.crew
+      .filter((member) => member.uid && member.uid !== ctx.uid)
+      .map((member) => ({
+        userId: member.uid,
+        type: "SHOOT_ASSIGNED" as const,
+        title: "Assigned to Shoot Crew",
+        message: `${shoot.brandName}: "${shoot.title}" (${member.responsibility}) at ${shoot.location}.`,
+        entityType: "shoot",
+        entityId: shoot.id,
+        brandId: shoot.brandId,
+        brandName: shoot.brandName,
+        linkHref: "/shoots",
+        dedupeKey: `shoot_assigned_${shoot.id}_${member.uid}`,
+      }));
+
+    if (crewNotifications.length > 0) {
+      await emitNotificationsSafe(crewNotifications, ctx.orgId);
+    }
 
     return ok({ shoot, conflicts }, 201);
   } catch (err) {

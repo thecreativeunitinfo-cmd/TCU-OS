@@ -9,6 +9,7 @@ import {
   validateApprovalDecision,
 } from "@/server/services/approval-rules";
 import { recordAuditEvent } from "@/server/services/audit";
+import { emitNotificationsSafe } from "@/server/services/notification-writer";
 import type { ApprovalDoc, ApprovalFeedbackDoc, ContentItemDoc } from "@/types/domain";
 
 export async function POST(
@@ -106,6 +107,32 @@ export async function POST(
 
       return { approval: nextApproval, feedback: feedbackDoc };
     });
+
+    if (result.approval.submittedById && result.approval.submittedById !== ctx.uid) {
+      const label =
+        result.approval.status === "APPROVED"
+          ? "Approved"
+          : result.approval.status === "REVISION_REQUIRED"
+            ? "Revision Required"
+            : "Rejected";
+      await emitNotificationsSafe(
+        [
+          {
+            userId: result.approval.submittedById,
+            type: "APPROVAL_DECISION",
+            title: `${label}: ${result.approval.contentTitle}`,
+            message: `${result.approval.brandName} · ${result.approval.reviewType} Rev ${result.approval.revisionNumber} marked ${label.toLowerCase()}.`,
+            entityType: "approval",
+            entityId: result.approval.id,
+            brandId: result.approval.brandId,
+            brandName: result.approval.brandName,
+            linkHref: "/approvals",
+            dedupeKey: `approval_dec_${result.approval.id}_${result.approval.status}_${result.approval.submittedById}`,
+          },
+        ],
+        ctx.orgId,
+      );
+    }
 
     return ok(result);
   } catch (err) {

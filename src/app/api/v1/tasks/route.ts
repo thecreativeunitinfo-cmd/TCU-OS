@@ -6,6 +6,7 @@ import { getAdminDb, orgCollection, orgSubDoc } from "@/server/firebase-admin/ad
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
 import { requireBrandInOrg } from "@/server/services/brand-sync";
+import { emitNotificationsSafe } from "@/server/services/notification-writer";
 import {
   CURRENT_SCHEMA_VERSION,
   type ContentItemDoc,
@@ -138,6 +139,26 @@ export async function POST(req: NextRequest) {
         transaction: tx,
       });
     });
+
+    if (task.assigneeId && task.assigneeId !== ctx.uid) {
+      await emitNotificationsSafe(
+        [
+          {
+            userId: task.assigneeId,
+            type: "TASK_ASSIGNED",
+            title: "New Task Assigned",
+            message: `${task.brandName ? `${task.brandName}: ` : ""}${task.title}`,
+            entityType: "productionTask",
+            entityId: task.id,
+            brandId: task.brandId,
+            brandName: task.brandName,
+            linkHref: "/tasks",
+            dedupeKey: `task_assigned_${task.id}_${task.assigneeId}`,
+          },
+        ],
+        ctx.orgId,
+      );
+    }
 
     return ok(task, 201);
   } catch (err) {

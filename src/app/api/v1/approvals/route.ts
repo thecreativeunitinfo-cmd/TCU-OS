@@ -6,6 +6,7 @@ import { getAdminDb, orgCollection, orgSubDoc } from "@/server/firebase-admin/ad
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
 import { requireBrandInOrg } from "@/server/services/brand-sync";
+import { emitNotificationsSafe } from "@/server/services/notification-writer";
 import {
   CURRENT_SCHEMA_VERSION,
   type ApprovalDoc,
@@ -155,6 +156,26 @@ export async function POST(req: NextRequest) {
 
       return approval;
     });
+
+    if (created.reviewerId && created.reviewerId !== ctx.uid) {
+      await emitNotificationsSafe(
+        [
+          {
+            userId: created.reviewerId,
+            type: "APPROVAL_REQUESTED",
+            title: `${created.reviewType} Approval Requested`,
+            message: `${created.brandName}: "${created.contentTitle}" (Rev ${created.revisionNumber}) awaits your review.`,
+            entityType: "approval",
+            entityId: created.id,
+            brandId: created.brandId,
+            brandName: created.brandName,
+            linkHref: "/approvals",
+            dedupeKey: `approval_req_${created.id}_${created.reviewerId}`,
+          },
+        ],
+        ctx.orgId,
+      );
+    }
 
     return ok(created, 201);
   } catch (err) {
