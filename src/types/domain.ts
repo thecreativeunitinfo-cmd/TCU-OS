@@ -3,7 +3,18 @@ export const DEFAULT_TIMEZONE = "Asia/Kolkata";
 export const DEFAULT_CURRENCY = "INR";
 export const CURRENT_SCHEMA_VERSION = 1;
 
+export const PRIMARY_TCU_ROLES = [
+  "FOUNDER_DIRECTOR",
+  "HR_MANAGER_PR",
+  "EVENT_FULLSTACK_DEV",
+  "UI_UX_GRAPHIC_DESIGNER",
+  "EXECUTIVE_MANAGER",
+] as const;
+
+export type PrimaryTcuRole = (typeof PRIMARY_TCU_ROLES)[number];
+
 export const ROLES = [
+  ...PRIMARY_TCU_ROLES,
   "OWNER",
   "ADMIN",
   "OPS_MANAGER",
@@ -19,7 +30,48 @@ export const ROLES = [
 
 export type Role = (typeof ROLES)[number];
 
-export const EMPLOYMENT_TYPES = ["IN_HOUSE", "FREELANCE"] as const;
+export const ROLE_LABELS: Record<Role, string> = {
+  FOUNDER_DIRECTOR: "Founder & Director (Admin)",
+  HR_MANAGER_PR: "HR Manager & PR (Admin)",
+  EVENT_FULLSTACK_DEV: "Event Management & Full Stack Developer",
+  UI_UX_GRAPHIC_DESIGNER: "UI/UX & Graphic Designer",
+  EXECUTIVE_MANAGER: "Executive Manager",
+  OWNER: "Founder / Owner (Admin)",
+  ADMIN: "Admin",
+  OPS_MANAGER: "Ops Manager",
+  ACCOUNT_MANAGER: "Account Manager",
+  CONTENT_STRATEGIST: "Content Strategist",
+  PRODUCTION: "Production",
+  EDITOR: "Editor",
+  PUBLISHER: "Publisher",
+  FINANCE: "Finance",
+  FREELANCER: "Freelancer",
+  VIEWER: "Viewer",
+};
+
+export const ROLE_ACCESS_SUMMARIES: Record<PrimaryTcuRole, string> = {
+  FOUNDER_DIRECTOR: "Full Admin access across team roles, brands, production, finance, and settings.",
+  HR_MANAGER_PR: "Full Admin access across team & RBAC, HR/PR communications, brands, production, and finance.",
+  EVENT_FULLSTACK_DEV: "Events, shoots, content, tasks, approvals, publishing, and communications (no Finance or User Admin).",
+  UI_UX_GRAPHIC_DESIGNER: "Creative assets, content pipeline, design approvals, tasks, and brand specs (no Finance or User Admin).",
+  EXECUTIVE_MANAGER: "Full brand, content, shoot, approval, and publishing operations + read-only Finance & Team visibility.",
+};
+
+export function formatRoleLabel(role?: string | null): string {
+  if (!role) return "TCU Member";
+  return ROLE_LABELS[role as Role] ?? role.replaceAll("_", " ");
+}
+
+export function isAdminRole(role?: string | null): boolean {
+  return (
+    role === "FOUNDER_DIRECTOR" ||
+    role === "HR_MANAGER_PR" ||
+    role === "OWNER" ||
+    role === "ADMIN"
+  );
+}
+
+export const EMPLOYMENT_TYPES = ["IN_HOUSE", "FREELANCE", "INTERN"] as const;
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
 
 export const ENGAGEMENT_TYPES = ["RETAINER", "FREELANCE", "PROJECT"] as const;
@@ -506,8 +558,11 @@ export interface MemberDoc {
   displayName: string;
   email: string;
   role: Role;
+  designation?: string;
+  phone?: string;
   employmentType?: EmploymentType;
   specialty?: string;
+  reportsToUid?: string;
   assignedBrandIds: string[];
   permissions: string[];
   isActive: boolean;
@@ -522,8 +577,11 @@ export interface InvitationDoc {
   email: string;
   displayName: string;
   role: Role;
+  designation?: string;
+  phone?: string;
   employmentType?: EmploymentType;
   specialty?: string;
+  reportsToUid?: string;
   assignedBrandIds: string[];
   permissions: string[];
   status: "PENDING" | "ACCEPTED" | "REVOKED" | "EXPIRED";

@@ -108,6 +108,7 @@ export const updateMemberSchema = z
     role: z.enum(ROLES).optional(),
     employmentType: z.enum(EMPLOYMENT_TYPES).optional(),
     specialty: z.string().trim().max(100).nullable().optional(),
+    reportsToUid: z.string().trim().min(1).max(120).nullable().optional(),
     assignedBrandIds: z.array(z.string().trim().min(1)).max(50).optional(),
     permissions: z.array(z.string().trim().min(1)).max(50).optional(),
     isActive: z.boolean().optional(),
@@ -645,3 +646,12 @@ export const dailyDigestJobSchema = z.object({
   dateKey: isoDateSchema.optional(),
   force: z.boolean().optional().default(false),
 });
+
+export const updateMyProfileSchema = z
+  .object({
+    displayName: z.string().trim().min(2, "Display name must be at least 2 characters.").max(120).optional(),
+    specialty: z.string().trim().max(100).nullable().optional(),
+  })
+  .refine((data) => data.displayName !== undefined || data.specialty !== undefined, {
+    message: "Provide displayName or specialty to update.",
+  });

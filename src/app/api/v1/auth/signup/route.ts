@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import { AppError, handleApiError, ok } from "@/lib/api/response";
 import { signupRequestSchema } from "@/lib/validation/schemas";
+import { buildMemberDoc, resolveOpenSignupRole } from "@/server/auth/provision-member";
 import { getAdminAuth, getAdminDb, getOrgId, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { recordAuditEvent } from "@/server/services/audit";
-import { CURRENT_SCHEMA_VERSION, type InvitationDoc, type MemberDoc } from "@/types/domain";
+import type { InvitationDoc } from "@/types/domain";
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,30 +13,6 @@ export async function POST(req: NextRequest) {
     const adminAuth = getAdminAuth();
     const db = getAdminDb();
 
-    // 1. Verify an active pending invitation exists before creating any Auth account.
-    const inviteSnap = await orgCollection("invitations", orgId)
-      .where("email", "==", input.email)
-      .where("status", "==", "PENDING")
-      .limit(1)
-      .get();
-
-    if (inviteSnap.empty) {
-      throw new AppError(
-        403,
-        "FORBIDDEN",
-        "An active team invitation is required to sign up.",
-      );
-    }
-
-    const inviteDoc = inviteSnap.docs[0]!;
-    const invite = inviteDoc.data() as InvitationDoc;
-
-    if (Date.parse(invite.expiresAt) < Date.now()) {
-      await inviteDoc.ref.update({ status: "EXPIRED", updatedAt: new Date().toISOString() });
-      throw new AppError(403, "FORBIDDEN", "Your invitation has expired. Request a new one from Admin.");
-    }
-
-    // 2. Reject if the email already has a Firebase Auth user (they should use /login).
     try {
       await adminAuth.getUserByEmail(input.email);
       throw new AppError(
@@ -51,9 +28,27 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const resolvedName = input.displayName || invite.displayName || input.email;
+    const inviteSnap = await orgCollection("invitations", orgId)
+      .where("email", "==", input.email)
+      .where("status", "==", "PENDING")
+      .limit(1)
+      .get();
 
-    // 3. Create Firebase Auth user and activate membership atomically.
+    const inviteDoc = inviteSnap.empty ? null : inviteSnap.docs[0]!;
+    const rawInvite = inviteDoc ? (inviteDoc.data() as InvitationDoc) : null;
+    const activeInvite =
+      rawInvite && Date.parse(rawInvite.expiresAt) >= Date.now() ? rawInvite : null;
+
+    if (inviteDoc && rawInvite && !activeInvite) {
+      await inviteDoc.ref.update({ status: "EXPIRED", updatedAt: new Date().toISOString() });
+    }
+
+    const fallbackRole = activeInvite
+      ? activeInvite.role
+      : await resolveOpenSignupRole({ email: input.email, orgId });
+
+    const resolvedName = input.displayName || activeInvite?.displayName || input.email;
+
     const userRecord = await adminAuth.createUser({
       email: input.email,
       password: input.password,
@@ -64,22 +59,15 @@ export async function POST(req: NextRequest) {
     const nowIso = new Date().toISOString();
     const memberRef = orgSubDoc("members", userRecord.uid, orgId);
     const userRef = db.collection("users").doc(userRecord.uid);
-
-    const newMember: MemberDoc = {
+    const newMember = buildMemberDoc({
       uid: userRecord.uid,
-      organizationId: orgId,
-      displayName: resolvedName,
+      orgId,
       email: input.email,
-      role: invite.role,
-      employmentType: invite.employmentType ?? (invite.role === "FREELANCER" ? "FREELANCE" : "IN_HOUSE"),
-      ...(invite.specialty ? { specialty: invite.specialty } : {}),
-      assignedBrandIds: invite.assignedBrandIds ?? [],
-      permissions: invite.permissions ?? [],
-      isActive: true,
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-    };
+      displayName: resolvedName,
+      nowIso,
+      invite: activeInvite,
+      fallbackRole,
+    });
 
     try {
       await db.runTransaction(async (tx) => {
@@ -96,20 +84,23 @@ export async function POST(req: NextRequest) {
           },
           { merge: true },
         );
-        tx.update(inviteDoc.ref, {
-          status: "ACCEPTED",
-          acceptedAt: nowIso,
-          acceptedByUid: userRecord.uid,
-          updatedAt: nowIso,
-        });
+
+        if (inviteDoc && activeInvite) {
+          tx.update(inviteDoc.ref, {
+            status: "ACCEPTED",
+            acceptedAt: nowIso,
+            acceptedByUid: userRecord.uid,
+            updatedAt: nowIso,
+          });
+        }
 
         await recordAuditEvent({
           actorUserId: userRecord.uid,
           entityType: "member",
           entityId: userRecord.uid,
-          action: "INVITATION_ACCEPTED",
+          action: activeInvite ? "INVITATION_ACCEPTED" : "SELF_SIGNUP_MEMBER_CREATED",
           after: {
-            invitationId: invite.id,
+            ...(activeInvite ? { invitationId: activeInvite.id } : {}),
             role: newMember.role,
             assignedBrandIds: newMember.assignedBrandIds,
           },
@@ -124,7 +115,6 @@ export async function POST(req: NextRequest) {
         isActive: true,
       });
     } catch (dbErr) {
-      // Roll back Auth user creation if Firestore provisioning failed so retries stay clean.
       await adminAuth.deleteUser(userRecord.uid).catch(() => undefined);
       throw dbErr;
     }

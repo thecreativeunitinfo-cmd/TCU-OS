@@ -31,7 +31,7 @@ function getDevBypassContext(): AuthenticatedContext {
       organizationId: orgId,
       displayName,
       email,
-      role: "OWNER",
+      role: "FOUNDER_DIRECTOR",
       assignedBrandIds: [],
       permissions: [],
       isActive: true,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Mail, User } from "lucide-react";
 import {
   GoogleAuthProvider,
   signInWithEmailAndPassword,
@@ -49,7 +50,7 @@ export function SignupClient() {
       }
 
       const { auth } = getFirebaseClientServices();
-      const credential = await signInWithEmailAndPassword(auth, email, password);
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       const idToken = await credential.user.getIdToken();
       await exchangeTokenForSession(idToken);
       router.push("/overview");
@@ -81,46 +82,58 @@ export function SignupClient() {
 
   return (
     <AuthCard
-      title="Accept invitation & sign up"
-      subtitle="Invitation-only registration. Use the exact email address invited by your TCU Admin."
+      title="Sign Up"
+      subtitle="Create your workspace account with any email or Google."
       error={error}
     >
-      <form onSubmit={handleEmailSignUp} className="mt-5 space-y-4">
+      <form onSubmit={handleEmailSignUp} className="mt-4 space-y-3">
         <div>
           <label
             htmlFor="displayName"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
+            className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
           >
             Full name
           </label>
-          <input
-            id="displayName"
-            type="text"
-            autoComplete="name"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Your full name"
-            className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
-          />
+          <div className="relative">
+            <User
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <input
+              id="displayName"
+              type="text"
+              autoComplete="name"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="your full name"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pr-4 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
+            />
+          </div>
         </div>
 
         <div>
           <label
             htmlFor="email"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]"
+            className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
           >
-            Invited work email
+            Email address
           </label>
-          <input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@thecreativeunit.in"
-            className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
-          />
+          <div className="relative">
+            <Mail
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+            />
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pr-4 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
+            />
+          </div>
         </div>
 
         <PasswordInput
@@ -130,7 +143,7 @@ export function SignupClient() {
           onChange={setPassword}
           autoComplete="new-password"
           minLength={8}
-          placeholder="Minimum 8 characters"
+          placeholder="minimum 8 characters"
         />
 
         <PasswordInput
@@ -140,38 +153,37 @@ export function SignupClient() {
           onChange={setConfirmPassword}
           autoComplete="new-password"
           minLength={8}
+          placeholder="confirm password"
         />
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-[var(--tcu-navy)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#08224d] disabled:opacity-60"
-        >
-          {loading ? "Creating account..." : "Create account"}
-        </button>
+        <div className="pt-1">
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[var(--tcu-navy)] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+          >
+            {loading ? "Creating account..." : "Sign Up"}
+          </button>
+        </div>
       </form>
 
-      <div className="my-4 flex items-center gap-3 text-xs text-[var(--text-muted)]">
-        <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-        <span>or</span>
-        <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+      <div className="mt-4 flex flex-col items-center gap-2.5">
+        <button
+          type="button"
+          onClick={handleGoogleSignUp}
+          disabled={loading}
+          className="w-full rounded-lg border border-[var(--border-subtle)] bg-white px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:bg-[var(--bg-canvas)] disabled:opacity-60"
+        >
+          Continue with Google
+        </button>
+
+        <p className="text-center text-xs font-medium text-[var(--text-secondary)]">
+          Already have an account?{" "}
+          <Link href="/login" className="font-bold text-[var(--tcu-blue)] hover:underline">
+            Sign in
+          </Link>
+        </p>
       </div>
-
-      <button
-        type="button"
-        onClick={handleGoogleSignUp}
-        disabled={loading}
-        className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)] disabled:opacity-60"
-      >
-        Accept invitation with Google
-      </button>
-
-      <p className="mt-5 text-center text-xs text-[var(--text-secondary)]">
-        Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-[var(--tcu-blue)] hover:underline">
-          Sign in
-        </Link>
-      </p>
     </AuthCard>
   );
 }

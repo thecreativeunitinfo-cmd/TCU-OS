@@ -2,7 +2,6 @@
 
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
-import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "demo-api-key",
@@ -24,11 +23,9 @@ export function getFirebaseClientApp(): FirebaseApp {
 export function getFirebaseClientServices(): {
   app: FirebaseApp;
   auth: Auth;
-  db: Firestore;
 } {
   const app = getFirebaseClientApp();
   const auth = getAuth(app);
-  const db = getFirestore(app);
 
   if (
     !emulatorsConnected &&
@@ -37,12 +34,11 @@ export function getFirebaseClientServices(): {
   ) {
     try {
       connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-      connectFirestoreEmulator(db, "127.0.0.1", 8080);
     } catch {
       // Ignore already-connected errors during Next.js Fast Refresh
     }
     emulatorsConnected = true;
   }
 
-  return { app, auth, db };
+  return { app, auth };
 }
