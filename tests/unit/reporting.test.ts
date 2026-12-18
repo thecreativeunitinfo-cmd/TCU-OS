@@ -3,7 +3,7 @@ import {
   buildContentPerformanceRows,
   buildDeliverablesReportRows,
   formatCsvReport,
-} from "@/server/services/reporting";
+} from "@/features/reports/services/reporting";
 import type { BrandDoc, ContentItemDoc, DeliverablePlanDoc, PublicationDoc } from "@/types/domain";
 
 const BRAND: BrandDoc = {

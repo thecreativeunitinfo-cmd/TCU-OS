@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveContentStatusAfterApproval,
   validateApprovalDecision,
-} from "@/server/services/approval-rules";
+} from "@/features/approvals/services/approval-rules";
 
 describe("validateApprovalDecision", () => {
   it("allows APPROVED without mandatory feedback when status is PENDING", () => {

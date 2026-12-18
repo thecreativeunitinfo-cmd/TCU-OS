@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeTeamWorkload } from "@/server/services/task-workload";
+import { computeTeamWorkload } from "@/features/tasks/services/task-workload";
 import type { MemberDoc, ProductionTaskDoc } from "@/types/domain";
 
 function makeMember(uid: string, displayName: string, isActive = true): MemberDoc {

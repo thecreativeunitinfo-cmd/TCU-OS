@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateInvoicePdfBytes, toWinAnsiSafeText } from "@/server/services/invoice-pdf";
+import { generateInvoicePdfBytes, toWinAnsiSafeText } from "@/features/finance/services/invoice-pdf";
 import type { BrandDoc, InvoiceDoc, OrganizationDoc, PaymentDoc } from "@/types/domain";
 
 describe("invoice PDF generator", () => {

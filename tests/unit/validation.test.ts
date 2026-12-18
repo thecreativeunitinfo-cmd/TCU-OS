@@ -23,6 +23,7 @@ import {
   updateCommunicationSchema,
   updateExpenseSchema,
   updateInvoiceSchema,
+  updateMyProfileSchema,
   updatePublicationSchema,
   updateShootSchema,
   updateTaskSchema,
@@ -307,5 +308,17 @@ describe("Zod validation schemas", () => {
     expect(dailyDigestJobSchema.safeParse({}).success).toBe(true);
     expect(dailyDigestJobSchema.safeParse({ dateKey: "2026-12-18", force: true }).success).toBe(true);
     expect(dailyDigestJobSchema.safeParse({ dateKey: "2026-13-40" }).success).toBe(false);
+  });
+
+  it("validates self-service account profile updates", () => {
+    expect(updateMyProfileSchema.safeParse({}).success).toBe(false);
+    expect(updateMyProfileSchema.safeParse({ displayName: "A" }).success).toBe(false);
+    expect(
+      updateMyProfileSchema.safeParse({
+        displayName: "Shubham S. Toke",
+        specialty: "Creative Director",
+      }).success,
+    ).toBe(true);
+    expect(updateMyProfileSchema.safeParse({ specialty: null }).success).toBe(true);
   });
 });

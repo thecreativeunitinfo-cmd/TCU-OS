@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateDeliverableProgress } from "@/server/services/deliverables";
+import { calculateDeliverableProgress } from "@/features/brands/services/deliverables";
 import type { ContentItemDoc, DeliverablePlanDoc, PublicationDoc } from "@/types/domain";
 
 const basePlan: DeliverablePlanDoc = {

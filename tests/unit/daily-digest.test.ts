@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDailyDigestPlan } from "@/server/services/daily-digest";
+import { buildDailyDigestPlan } from "@/features/notifications/services/daily-digest";
 import {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_ORG_ID,

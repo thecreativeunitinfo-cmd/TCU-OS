@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectCrewConflicts } from "@/server/services/shoot-conflicts";
+import { detectCrewConflicts } from "@/features/shoots/services/shoot-conflicts";
 import type { ShootDoc } from "@/types/domain";
 
 function makeShoot(overrides: Partial<ShootDoc>): ShootDoc {

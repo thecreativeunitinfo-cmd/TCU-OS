@@ -3,7 +3,7 @@ import {
   buildLatestMetricsSnapshot,
   calculateEngagementRate,
   validatePublicationState,
-} from "@/server/services/publishing-metrics";
+} from "@/features/publishing/services/publishing-metrics";
 
 describe("calculateEngagementRate", () => {
   it("computes explicit (likes + comments + shares + saves) / reach * 100 rounded to 2 decimals", () => {

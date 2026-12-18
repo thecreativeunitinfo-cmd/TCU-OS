@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertContentStatusTransition,
   getAllowedNextStatuses,
-} from "@/server/services/content-workflow";
+} from "@/features/content/services/content-workflow";
 
 describe("content workflow transitions", () => {
   it("allows standard forward pipeline transitions and revision loop", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";
-import type { MemberDoc } from "@/types/domain";
+import { formatRoleLabel, isAdminRole, type MemberDoc } from "@/types/domain";
 
 function makeMember(overrides: Partial<MemberDoc> = {}): MemberDoc {
   return {
@@ -75,5 +75,46 @@ describe("RBAC permission matrix", () => {
     expect(canAccessRecord(freelancer, "expenses", "read")).toBe(false);
     expect(canAccessRecord(freelancer, "users", "read")).toBe(false);
     expect(canAccessRecord(freelancer, "communications", "read", "BR01")).toBe(false);
+  });
+
+  it("enforces official 5 TCU agency roles accurately", () => {
+    const founder = makeMember({ role: "FOUNDER_DIRECTOR", assignedBrandIds: [] });
+    const hrPr = makeMember({ role: "HR_MANAGER_PR", assignedBrandIds: [] });
+    const execMgr = makeMember({ role: "EXECUTIVE_MANAGER", assignedBrandIds: [] });
+    const eventDev = makeMember({ role: "EVENT_FULLSTACK_DEV", assignedBrandIds: [] });
+    const designer = makeMember({ role: "UI_UX_GRAPHIC_DESIGNER", assignedBrandIds: [] });
+
+    // Admin roles: Founder & Director + HR Manager & PR
+    expect(isAdminRole(founder.role)).toBe(true);
+    expect(isAdminRole(hrPr.role)).toBe(true);
+    expect(canAccessRecord(founder, "users", "update")).toBe(true);
+    expect(canAccessRecord(hrPr, "users", "create")).toBe(true);
+    expect(canAccessRecord(hrPr, "invoices", "create", "BR01")).toBe(true);
+    expect(canAccessRecord(hrPr, "communications", "create", "BR01")).toBe(true);
+
+    // Executive Manager: full ops + read-only team/finance
+    expect(isAdminRole(execMgr.role)).toBe(false);
+    expect(canAccessRecord(execMgr, "brands", "create")).toBe(true);
+    expect(canAccessRecord(execMgr, "invoices", "read", "BR01")).toBe(true);
+    expect(canAccessRecord(execMgr, "invoices", "create", "BR01")).toBe(false);
+    expect(canAccessRecord(execMgr, "users", "read")).toBe(true);
+    expect(canAccessRecord(execMgr, "users", "update")).toBe(false);
+
+    // Event Management & Full Stack Developer: events/shoots/content/tasks without finance/admin
+    expect(canAccessRecord(eventDev, "shoots", "create", "BR01")).toBe(true);
+    expect(canAccessRecord(eventDev, "content", "update", "BR01")).toBe(true);
+    expect(canAccessRecord(eventDev, "invoices", "read", "BR01")).toBe(false);
+    expect(canAccessRecord(eventDev, "users", "read")).toBe(false);
+
+    // UI/UX & Graphic Designer: design content/approvals/tasks without finance/admin
+    expect(canAccessRecord(designer, "content", "create", "BR01")).toBe(true);
+    expect(canAccessRecord(designer, "approvals", "create", "BR01")).toBe(true);
+    expect(canAccessRecord(designer, "tasks", "update", "BR01")).toBe(true);
+    expect(canAccessRecord(designer, "invoices", "read", "BR01")).toBe(false);
+    expect(canAccessRecord(designer, "users", "read")).toBe(false);
+
+    expect(formatRoleLabel("FOUNDER_DIRECTOR")).toBe("Founder & Director (Admin)");
+    expect(formatRoleLabel("HR_MANAGER_PR")).toBe("HR Manager & PR (Admin)");
+    expect(formatRoleLabel("UI_UX_GRAPHIC_DESIGNER")).toBe("UI/UX & Graphic Designer");
   });
 });

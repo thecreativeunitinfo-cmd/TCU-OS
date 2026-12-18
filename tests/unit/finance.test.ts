@@ -5,7 +5,7 @@ import {
   computeRefundAllocation,
   isInvoicePastDue,
   reconcileInvoiceBalances,
-} from "@/server/services/finance";
+} from "@/features/finance/services/finance";
 import type { ExpenseDoc, InvoiceDoc, PaymentDoc } from "@/types/domain";
 
 function makeInvoice(overrides: Partial<InvoiceDoc> = {}): InvoiceDoc {
