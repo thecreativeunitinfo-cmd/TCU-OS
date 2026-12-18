@@ -89,7 +89,9 @@ Once signed in as `OWNER` or `ADMIN`, invite team members via `POST /api/v1/invi
 Supported roles (defined in [domain.ts](file:///d:/TCU%20Ops/src/types/domain.ts)):
 - `OWNER`, `ADMIN`, `OPS_MANAGER`
 - `ACCOUNT_MANAGER`, `CONTENT_STRATEGIST`, `PRODUCTION`, `EDITOR`, `PUBLISHER`
-- `FINANCE`, `VIEWER`
+- `FINANCE`, `FREELANCER`, `VIEWER`
+
+> **Temporary Local Bypass (`ENABLE_AUTH=false`):** Setting `ENABLE_AUTH=false` in `.env.local` bypasses cookie verification strictly for local development (`next dev`). Always set `ENABLE_AUTH=true` in staging and production environments.
 
 ### Deactivating a User
 Updating `isActive: false` via `PATCH /api/v1/users/{userId}` immediately:

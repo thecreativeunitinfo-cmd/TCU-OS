@@ -8,13 +8,41 @@
 
 | Dimension | Baseline Decision | Reference |
 |---|---|---|
-| **Product** | Internal agency operations platform for The Creative Unit (TCU), initially supporting 10 brands (`BR01`–`BR10`), no client portal in MVP | [PRD.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/PRD.md) |
-| **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS, accessible UI primitives (e.g., shadcn/ui), Lucide icons | [DESIGN.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/DESIGN.md) |
-| **Backend Boundary** | Next.js Route Handlers / Server Actions + Firebase Admin SDK + Zod validation + Cloud Functions / Cloud Scheduler | [ARCHITECTURE.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/ARCHITECTURE.md) |
+| **Product** | Internal agency operations platform for The Creative Unit (TCU), displaying brand names without `BRxx` prefixes across the UI; no client portal in MVP | [PRD.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/PRD.md) |
+| **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS, route skeletons + `next/dynamic` lazy loading, Lucide icons | [DESIGN.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/DESIGN.md) |
+| **Backend Boundary** | Next.js Route Handlers / Server Actions + Firebase Admin SDK + Zod validation + `pdf-lib` invoice PDF export | [ARCHITECTURE.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/ARCHITECTURE.md) |
 | **Database** | Cloud Firestore (Native mode, NoSQL) scoped under `organizations/{orgId}/...` | [DATABASE_SCHEMA.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/DATABASE_SCHEMA.md) |
-| **Auth & RBAC** | Firebase Authentication (invitation-only) + HTTP-only session cookies + `organizations/{orgId}/members/{uid}` + deny-by-default Security Rules | [AUTH_RBAC.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/AUTH_RBAC.md) |
+| **Auth & RBAC** | Firebase Authentication (invitation-only) + HTTP-only session cookies + 11 roles (`OWNER`–`VIEWER`, `FREELANCER`) + deny-by-default Security Rules | [AUTH_RBAC.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/AUTH_RBAC.md) |
 | **File Storage** | Cloudflare R2 (private S3-compatible bucket, short-lived presigned URLs via `/api/v1/files/*`, MIME/size rules) + external drive links for large raw footage | [SECURITY_PRIVACY.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/SECURITY_PRIVACY.md) |
 | **Currency & Time** | Integer paise (`amountPaise`) with explicit ISO currency (`INR`), UTC Firestore `Timestamp`, `YYYY-MM-DD` date strings, `Asia/Kolkata` display | [DATABASE_SCHEMA.md](TCU_Agency_OS_Documentation_Firebase/tcu-agency-os-docs/DATABASE_SCHEMA.md) |
+
+---
+
+## 1.1 Current Implementation Status & Pending Work
+
+| Phase / Track | Status | Scope Implemented |
+|---|---|---|
+| **Phase 0 — Discovery & Setup** | **Completed** | Next.js 15 + Tailwind v4 + Vitest + OpenNext/Cloudflare setup; Firebase Admin (`tcu-os`) & Cloudflare R2 bucket/CORS wired |
+| **Phase 1 — Foundation** | **Completed** | Invitation-only Auth (`/login`, `/signup`), 11-role RBAC (including `FREELANCER`), `auditEvents` service, `AppShell`, Brand/Org settings (`TCU_BILLING_DEFAULTS`) |
+| **Phase 2 — Brands & Content** | **Completed** | Brand directory & 19 TCU client brands, Brand detail/contacts/packages, Content pipeline & deliverable counting engine |
+| **Phase 3 — Production & Approvals** | **Completed** | Shoots calendar & crew overlap detection, Production tasks & Team workload, Editing queue with R2 draft uploads, Internal & Client Approval queues |
+| **Phase 4 — Publishing, Comms & Reports** | **Completed** | Publishing tracker & `mark-published`, append-only metric snapshots, Communications log & follow-ups, Read models (`dashboardSummaries`, `monthlyBrandStats`), Global Search, UTF-8 CSV exports |
+| **Phase 5 — Finance & PDF Invoices** | **Completed** | Integer-paise Invoices, idempotent Firestore transactions for Partial Payments & Refunds, Internal Expenses + R2 receipts, Finance reconciliation, Print-to-PDF (`/print`) + binary `.pdf` export (`/pdf`) with TCU logo, Bank of Maharashtra & UPI details |
+| **Phase 6 — Notifications, Automation & Hardening** | **Completed** | In-app notifications feed (`/notifications`, `/api/v1/notifications`), header live `<Bell>` unread popover, automatic triggers (task, approval, shoot), idempotent `Asia/Kolkata` Daily Ops Digest (`/api/v1/jobs/daily-digest` via `jobRuns/daily-digest_YYYY-MM-DD`) + overdue invoice transition, expanded `firestore.rules`, security headers |
+| **Performance & UX** | **Completed** | Route `loading.tsx` skeletons, `next/dynamic` code-splitting, Overview `<Suspense>` streaming, `DataTable` `IntersectionObserver` pagination, brand-name-only UI (no `BRxx` prefixes) |
+
+### Remaining Pending Work (Deployment & Rollout Ops)
+
+1. **Auth & Security Rules Deployment:**
+   - Re-enable authentication (`ENABLE_AUTH=true` in `.env.local` and hosting environment) before any shared/staging deployment.
+   - Deploy `firestore.rules` & `firestore.indexes.json` to Firebase (`firebase deploy --only firestore`), and run `npm run test:rules` against Firebase Emulator Suite (`Java JDK` required locally).
+2. **Production Build, Cron Trigger & Environment Secrets:**
+   - Configure `CRON_SECRET` and wire Cloudflare Cron / Cloud Scheduler to `POST /api/v1/jobs/daily-digest` with `Authorization: Bearer <CRON_SECRET>` at `09:00 Asia/Kolkata` (`03:30 UTC`).
+   - Run clean `npm run build` (with dev server stopped) and `npm run preview` / OpenNext Cloudflare Workers verification (`opennextjs-cloudflare build`), plus configure Cloudflare Workers production environment secrets (`FIREBASE_*`, `R2_*`, `ENABLE_AUTH=true`, `CRON_SECRET`).
+3. **QA & Git Hygiene:**
+   - Add Playwright E2E smoke suite (`tests/e2e/`) and perform scheduled Firestore export/restore drill (`DEPLOYMENT.md` §4).
+   - Populate Agency **GSTIN**, **PAN**, and **Street Address** in `/settings` (and client GSTINs/addresses per Brand) when ready.
+   - Commit Phases 4–6, Invoice PDF + Logo, Brand-Name-only UI, and docs atomically when approved.
 
 ---
 

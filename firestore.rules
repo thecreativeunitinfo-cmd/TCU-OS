@@ -80,6 +80,16 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      match /brandPackages/{pkgId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /packages/{packageId} {
+        allow read: if isActiveMember(orgId);
+        allow write: if false;
+      }
+
       // Operational collections: scoped by brandId; mutations enforced via trusted server API routes.
       match /contentItems/{contentId} {
         allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
@@ -105,7 +115,22 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      match /approvalFeedback/{feedbackId} {
+        allow read: if isActiveMember(orgId);
+        allow write: if false;
+      }
+
       match /publications/{publicationId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /publicationMetrics/{metricId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      match /communications/{commId} {
         allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
         allow write: if false;
       }
@@ -121,7 +146,18 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      // Finance, Audit Events, Communications, FileAssets, Summaries: server-only in Phase 1.
+      // Aggregated KPI read models: scoped read, server-only writes.
+      match /dashboardSummaries/{summaryId} {
+        allow read: if isOrgWideOperator(orgId);
+        allow write: if false;
+      }
+
+      match /monthlyBrandStats/{statId} {
+        allow read: if isActiveMember(orgId) && canReadBrand(orgId, resource.data.brandId);
+        allow write: if false;
+      }
+
+      // Finance, Files, Scheduled Jobs & Audit Events: server-only (Admin SDK).
       match /invoices/{invoiceId} {
         allow read, write: if false;
       }
@@ -130,7 +166,19 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      match /paymentIdempotency/{idempotencyId} {
+        allow read, write: if false;
+      }
+
       match /expenses/{expenseId} {
+        allow read, write: if false;
+      }
+
+      match /fileAssets/{fileId} {
+        allow read, write: if false;
+      }
+
+      match /jobRuns/{jobRunId} {
         allow read, write: if false;
       }
 
