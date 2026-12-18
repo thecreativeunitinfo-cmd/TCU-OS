@@ -60,9 +60,11 @@ export function DataTable<T>({
 
   if (rows.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white px-6 py-12 text-center shadow-2xs">
-        <p className="text-sm font-semibold text-[var(--text-primary)]">{emptyTitle}</p>
-        <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
+      <div className="rounded-xl border border-dashed border-[var(--border-strong)] bg-white px-6 py-12 text-center">
+        <p className="text-sm font-semibold text-[var(--text-primary)]">
+          {emptyTitle}
+        </p>
+        <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-muted)]">
           {emptyDescription}
         </p>
         {emptyAction ? <div className="mt-4">{emptyAction}</div> : null}
@@ -73,9 +75,9 @@ export function DataTable<T>({
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-left text-sm">
+        <table className="w-full border-collapse text-left text-sm text-[var(--text-primary)]">
           <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               {columns.map((col) => (
                 <th
                   key={col.key}
@@ -88,7 +90,7 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-y divide-[var(--border-subtle)]">
             {visibleRows.map((row) => (
-              <tr key={rowKey(row)} className="transition-colors hover:bg-slate-50/80">
+              <tr key={rowKey(row)} className="transition-colors hover:bg-slate-50/90">
                 {columns.map((col) => (
                   <td
                     key={col.key}
@@ -108,7 +110,7 @@ export function DataTable<T>({
           ref={sentinelRef}
           className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-xs text-[var(--text-muted)]"
         >
-          <span className="tabular-nums">
+          <span className="font-medium tabular-nums">
             Showing {effectiveVisibleCount} of {rows.length} rows
           </span>
           <div className="flex items-center gap-2">
@@ -117,14 +119,14 @@ export function DataTable<T>({
               onClick={() =>
                 setVisibleCount((prev) => nextVisibleCount(prev, pageSize, rows.length))
               }
-              className="rounded-md border border-[var(--border-strong)] bg-white px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="rounded-md border border-[var(--tcu-navy)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--tcu-navy)] hover:bg-[var(--bg-subtle)]"
             >
               Load {Math.min(pageSize, remainingCount)} more
             </button>
             <button
               type="button"
               onClick={() => setVisibleCount(rows.length)}
-              className="rounded-md px-2 py-1 text-[11px] font-medium text-[var(--tcu-blue)] hover:underline"
+              className="rounded-md px-2 py-1 text-[11px] font-semibold text-[var(--tcu-blue)] hover:underline"
             >
               Show all
             </button>

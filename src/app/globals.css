@@ -1,31 +1,35 @@
 @import "tailwindcss";
 
-:root {
-  /* TCU Brand Tokens (The Creative Unit) */
-  --tcu-navy: #00112c;
-  --tcu-navy-hover: #0a234d;
-  --tcu-blue: #0466d1;
-  --tcu-lime: #b0fb24;
-  --tcu-magenta: #ee00ae;
-  --tcu-grey: #555555;
-  --tcu-stack-orange: #f06522;
-  --tcu-stack-red: #ff0101;
-  --tcu-stack-teal: #7dcdcb;
-  --tcu-stack-yellow: #ead51b;
-  --tcu-stack-purple: #c600ee;
+:root,
+[data-theme="brand"] {
+  /* Slate Atelier — Calm, Eye-Comforting Executive Palette (TCU Heritage) */
+  --navy: #132238;
+  --white: #ffffff;
+  --lime: #4d7c6f;
+  --blue: #2b5b84;
+  --magenta: #8c6a43;
+  --muted: #667085;
 
-  /* Operational Workspace Surfaces */
-  --bg-canvas: #f5f7fa;
+  --tcu-navy: #132238;
+  --tcu-navy-hover: #1d3252;
+  --tcu-blue: #2b5b84;
+  --tcu-lime: #d8e6df;
+  --tcu-sage: #4d7c6f;
+  --tcu-magenta: #8c6a43;
+  --tcu-grey: #667085;
+
+  /* Warm Alabaster & Soft Ivory Surfaces */
+  --bg-canvas: #f6f5f1;
   --bg-surface: #ffffff;
-  --bg-subtle: #eef2f6;
-  --border-subtle: #e2e7ef;
-  --border-strong: #c8d1df;
-  --text-primary: #00112c;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
-  --primary: #00112c;
-  --primary-accent: #0466d1;
-  --focus-ring: #0466d1;
+  --bg-subtle: #eeece6;
+  --border-subtle: #e3e0d8;
+  --border-strong: #cfc9bd;
+  --text-primary: #132238;
+  --text-secondary: #475467;
+  --text-muted: #667085;
+  --primary: #132238;
+  --primary-accent: #2b5b84;
+  --focus-ring: #2b5b84;
 }
 
 * {
@@ -40,27 +44,173 @@ body {
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: rgba(43, 91, 132, 0.16);
+  color: var(--tcu-navy);
+}
+
+:focus-visible {
+  outline: 2px solid rgba(43, 91, 132, 0.45);
+  outline-offset: 2px;
 }
 
 .font-display {
-  font-family: var(--font-display), "Impact", sans-serif;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  letter-spacing: 0.02em;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-.tcu-accent-strip {
-  height: 3px;
+.tcu-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  background-color: var(--bg-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Refined thin scrollbars for workspace tables and sidebars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@keyframes tcu-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tcu-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes tcu-layer-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(var(--shift-x, 3px), var(--shift-y, -3px), 0);
+  }
+}
+
+@keyframes tcu-dot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.78;
+  }
+}
+
+@keyframes tcu-progress-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes tcu-gentle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-tcu-in {
+  animation: tcu-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tcu-float {
+  animation: tcu-gentle-float 4.2s ease-in-out infinite;
+}
+
+.tcu-card-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.tcu-card-interactive:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  border-color: var(--border-strong);
+}
+
+.tcu-shimmer {
   background: linear-gradient(
     90deg,
-    var(--tcu-lime) 0%,
-    var(--tcu-lime) 33.33%,
-    var(--tcu-blue) 33.33%,
-    var(--tcu-blue) 66.66%,
-    var(--tcu-magenta) 66.66%,
-    var(--tcu-magenta) 100%
+    #e6e3dc 20%,
+    #f2f0eb 45%,
+    #e6e3dc 70%
   );
+  background-size: 200% 100%;
+  animation: tcu-shimmer 1.65s ease-in-out infinite;
+}
+
+.tcu-shimmer-soft {
+  background: linear-gradient(
+    90deg,
+    #efede7 20%,
+    #f8f7f3 45%,
+    #efede7 70%
+  );
+  background-size: 200% 100%;
+  animation: tcu-shimmer 1.65s ease-in-out infinite;
+}
+
+.tcu-loader-layer {
+  animation: tcu-layer-float 1.9s ease-in-out infinite;
+  animation-delay: var(--delay, 0ms);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tcu-loader-dot {
+  animation: tcu-dot-pulse 1.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tcu-progress-bar {
+  animation: tcu-progress-slide 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -68,6 +218,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

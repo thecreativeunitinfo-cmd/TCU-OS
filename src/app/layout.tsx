@@ -4,7 +4,7 @@ import "./globals.css";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
   display: "swap",
 });
@@ -18,7 +18,8 @@ const anton = Anton({
 
 export const metadata: Metadata = {
   title: "TCU-OS — The Creative Unit",
-  description: "Internal agency operations platform for The Creative Unit",
+  description:
+    "The unit behind your brand. Internal agency operations workspace for The Creative Unit.",
 };
 
 export default function RootLayout({

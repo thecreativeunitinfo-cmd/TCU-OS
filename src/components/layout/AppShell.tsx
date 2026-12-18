@@ -11,7 +11,6 @@ import {
   Camera,
   CheckSquare,
   ChevronDown,
-  ChevronRight,
   ClipboardCheck,
   FileText,
   IndianRupee,
@@ -20,93 +19,117 @@ import {
   Menu,
   MessageSquare,
   PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Scissors,
   Search,
   Send,
   Settings,
+  UserCircle,
   Users,
   X,
 } from "lucide-react";
+import { signOut } from "firebase/auth";
+import { RouteTransitionShell } from "@/components/ui/RouteTransitionShell";
+import { getFirebaseClientServices } from "@/lib/firebase-client/client";
 import { cn } from "@/lib/utils/cn";
+import { formatRoleLabel } from "@/types/domain";
 
-const NAV_GROUPS = [
+const PRIMARY_NAV_ITEMS = [
   {
-    label: "Command",
-    items: [
-      { href: "/overview", label: "Dashboard", icon: LayoutDashboard, keywords: "overview kpi home dashboard" },
-      { href: "/tasks", label: "Tasks", icon: CheckSquare, keywords: "workload overdue my tasks" },
-      { href: "/notifications", label: "Notifications", icon: Bell, keywords: "alerts digest unread reminders" },
-    ],
+    href: "/overview",
+    label: "Dashboard",
+    icon: LayoutDashboard,
+    matchPrefixes: ["/overview"],
   },
   {
-    label: "Accounts",
-    items: [
-      { href: "/brands", label: "Brands", icon: Briefcase, keywords: "clients directory accounts" },
-      { href: "/communications", label: "Communications", icon: MessageSquare, keywords: "whatsapp calls followups" },
-    ],
+    href: "/brands",
+    label: "Brands",
+    icon: Briefcase,
+    matchPrefixes: ["/brands", "/brands/communications"],
   },
   {
-    label: "Production Studio",
-    items: [
-      { href: "/content", label: "Content", icon: FileText, keywords: "reels posts briefs pipeline" },
-      { href: "/shoots", label: "Shoots", icon: Camera, keywords: "calendar crew production" },
-      { href: "/editing", label: "Editing Queue", icon: Scissors, keywords: "drafts cuts video" },
-      { href: "/approvals", label: "Approvals", icon: ClipboardCheck, keywords: "internal client review" },
-      { href: "/publishing", label: "Publishing", icon: Send, keywords: "schedule metrics social" },
-    ],
+    href: "/content",
+    label: "Content",
+    icon: FileText,
+    matchPrefixes: ["/content", "/production/shoots", "/production/editing", "/production/approvals", "/production/publishing"],
   },
   {
-    label: "Finance & Insights",
-    items: [
-      { href: "/finance", label: "Finance", icon: IndianRupee, keywords: "invoices payments expenses" },
-      { href: "/reports", label: "Reports", icon: BarChart3, keywords: "analytics csv export" },
-    ],
+    href: "/tasks",
+    label: "Tasks",
+    icon: CheckSquare,
+    matchPrefixes: ["/tasks"],
   },
   {
-    label: "Organization",
-    items: [
-      { href: "/team", label: "Team", icon: Users, keywords: "members roles invitations" },
-      { href: "/settings", label: "Settings", icon: Settings, keywords: "timezone currency org" },
-    ],
+    href: "/finance",
+    label: "Finance",
+    icon: IndianRupee,
+    matchPrefixes: ["/finance", "/finance/reports"],
+  },
+  {
+    href: "/people/team",
+    label: "Team",
+    icon: Users,
+    matchPrefixes: ["/people/team"],
   },
 ] as const;
 
-const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((group) =>
-  group.items.map((item) => ({ ...item, group: group.label })),
-);
+const ALL_NAV_ITEMS = [
+  { href: "/overview", label: "Dashboard", icon: LayoutDashboard, group: "Core", keywords: "overview kpi home dashboard" },
+  { href: "/brands", label: "Brands", icon: Briefcase, group: "Core", keywords: "clients directory accounts" },
+  { href: "/content", label: "Content", icon: FileText, group: "Core", keywords: "reels posts briefs pipeline" },
+  { href: "/tasks", label: "Tasks", icon: CheckSquare, group: "Core", keywords: "workload overdue my tasks" },
+  { href: "/finance", label: "Finance", icon: IndianRupee, group: "Core", keywords: "invoices payments expenses" },
+  { href: "/people/team", label: "Team", icon: Users, group: "Core", keywords: "members roles invitations org chart" },
+  { href: "/people/connect", label: "Connect (Chat & Calls)", icon: MessageSquare, group: "Core", keywords: "messages dm chat video call meetings" },
+  { href: "/people/team?tab=orgchart", label: "Org Chart", icon: Users, group: "Core", keywords: "hierarchy org chart reporting employees interns" },
+  { href: "/production/shoots", label: "Shoots", icon: Camera, group: "Production", keywords: "calendar crew production" },
+  { href: "/production/editing", label: "Editing Queue", icon: Scissors, group: "Production", keywords: "drafts cuts video" },
+  { href: "/production/approvals", label: "Approvals", icon: ClipboardCheck, group: "Production", keywords: "internal client review" },
+  { href: "/production/publishing", label: "Publishing", icon: Send, group: "Production", keywords: "schedule metrics social" },
+  { href: "/brands/communications", label: "Communications", icon: MessageSquare, group: "Accounts", keywords: "whatsapp calls followups" },
+  { href: "/finance/reports", label: "Reports", icon: BarChart3, group: "Insights", keywords: "analytics csv export" },
+  { href: "/account/notifications", label: "Notifications", icon: Bell, group: "Account", keywords: "alerts digest unread reminders" },
+  { href: "/account/settings", label: "Settings", icon: Settings, group: "Account", keywords: "timezone currency org" },
+  { href: "/account/profile", label: "My Profile", icon: UserCircle, group: "Account", keywords: "account password profile security logout" },
+] as const;
 
-function getInitials(email?: string): string {
-  if (!email) return "TC";
-  const namePart = email.split("@")[0] ?? "tc";
-  const parts = namePart.split(/[._-]+/).filter(Boolean);
+function getInitials(label?: string): string {
+  if (!label) return "TC";
+  const base = label.includes("@") ? (label.split("@")[0] ?? "tc") : label;
+  const parts = base.split(/[\s._-]+/).filter(Boolean);
   if (parts.length >= 2) {
     return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
   }
-  return namePart.slice(0, 2).toUpperCase();
+  return base.slice(0, 2).toUpperCase();
 }
 
 export function AppShell({
   children,
   userEmail,
+  userDisplayName,
   userRole,
   authEnabled = false,
+  canAccessFinance = true,
+  canAccessTeam = true,
 }: {
   children: ReactNode;
   userEmail?: string;
+  userDisplayName?: string;
   userRole?: string;
   authEnabled?: boolean;
+  canAccessFinance?: boolean;
+  canAccessTeam?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [unreadNotifs, setUnreadNotifs] = useState<
     Array<{ id: string; title: string; message: string; linkHref?: string; createdAt: string }>
   >([]);
@@ -117,16 +140,36 @@ export function AppShell({
   const [searchingGlobal, setSearchingGlobal] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const visibleNavItems = useMemo(
+    () =>
+      PRIMARY_NAV_ITEMS.filter((item) => {
+        if (item.href === "/finance" && !canAccessFinance) return false;
+        if (item.href === "/people/team" && !canAccessTeam) return false;
+        return true;
+      }),
+    [canAccessFinance, canAccessTeam],
+  );
+
+  const visibleSearchItems = useMemo(
+    () =>
+      ALL_NAV_ITEMS.filter((item) => {
+        if (item.href === "/finance" && !canAccessFinance) return false;
+        if (item.href === "/people/team" && !canAccessTeam) return false;
+        return true;
+      }),
+    [canAccessFinance, canAccessTeam],
+  );
+
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return ALL_NAV_ITEMS.slice(0, 6);
-    return ALL_NAV_ITEMS.filter(
+    if (!q) return visibleSearchItems.slice(0, 6);
+    return visibleSearchItems.filter(
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.keywords.includes(q) ||
         item.group.toLowerCase().includes(q),
     );
-  }, [searchQuery]);
+  }, [searchQuery, visibleSearchItems]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -171,6 +214,7 @@ export function AppShell({
         setSearchOpen(false);
         setQuickCreateOpen(false);
         setNotifOpen(false);
+        setAccountOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -181,7 +225,7 @@ export function AppShell({
     let cancelled = false;
     async function loadUnreadSummary() {
       try {
-        const res = await fetch("/api/v1/notifications?unreadOnly=true&limit=5");
+        const res = await fetch("/api/v1/account/notifications?unreadOnly=true&limit=5");
         if (!res.ok || cancelled) return;
         const json = (await res.json()) as {
           data?: {
@@ -216,9 +260,22 @@ export function AppShell({
   }, [pathname]);
 
   async function handleLogout() {
-    await fetch("/api/v1/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    setLoggingOut(true);
+    setAccountOpen(false);
+    setMobileOpen(false);
+    try {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+      try {
+        const { auth } = getFirebaseClientServices();
+        await signOut(auth);
+      } catch {
+        // Ignore client SDK sign-out failures in non-browser/dev contexts
+      }
+      router.push("/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   useEffect(() => {
@@ -242,84 +299,36 @@ export function AppShell({
     });
   }
 
-  function toggleGroup(label: string) {
-    setCollapsedGroups((prev) => ({ ...prev, [label]: !prev[label] }));
-  }
-
   function renderNavContent(isCompact: boolean) {
     return (
-      <nav aria-label="Primary navigation" className="flex-1 space-y-3.5 overflow-y-auto px-2.5 py-3">
-        {NAV_GROUPS.map((group) => {
-          const isGroupCollapsed = !isCompact && Boolean(collapsedGroups[group.label]);
+      <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        {visibleNavItems.map((item) => {
+          const Icon = item.icon;
+          const active = item.matchPrefixes.some(
+            (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+          );
           return (
-            <div key={group.label}>
-              {isCompact ? (
-                <div className="mx-2 mb-1.5 border-t border-[var(--border-subtle)] first:hidden" />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(group.label)}
-                  className="mb-1 flex w-full items-center justify-between px-2.5 py-0.5 text-left text-[10px] font-bold uppercase tracking-widest text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                >
-                  <span>{group.label}</span>
-                  {isGroupCollapsed ? (
-                    <ChevronRight className="h-3 w-3 opacity-60" />
-                  ) : (
-                    <ChevronDown className="h-3 w-3 opacity-45" />
-                  )}
-                </button>
+            <Link
+              key={item.href}
+              href={item.href}
+              title={isCompact ? item.label : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "group flex items-center rounded-lg text-sm font-medium transition-colors",
+                isCompact ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2",
+                active
+                  ? "bg-[var(--tcu-navy)] text-white shadow-2xs"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
               )}
-              {!isGroupCollapsed && (
-                <div className="space-y-0.5">
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                    const isNotifications = item.href === "/notifications";
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        title={isCompact ? item.label : undefined}
-                        onClick={() => setMobileOpen(false)}
-                        className={cn(
-                          "group relative flex items-center rounded-lg text-[13px] font-medium transition-colors",
-                          isCompact ? "justify-center px-2 py-2" : "justify-between px-2.5 py-1.5",
-                          active
-                            ? "bg-[var(--tcu-navy)] text-white shadow-2xs"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
-                        )}
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <Icon
-                            className={cn(
-                              "h-4 w-4 shrink-0",
-                              active ? "text-[var(--tcu-lime)]" : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]",
-                            )}
-                          />
-                          {!isCompact && <span className="truncate">{item.label}</span>}
-                        </span>
-                        {isNotifications && unreadCount > 0 && (
-                          isCompact ? (
-                            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-600" />
-                          ) : (
-                            <span
-                              className={cn(
-                                "ml-2 inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums",
-                                active
-                                  ? "bg-[var(--tcu-lime)] text-[var(--tcu-navy)]"
-                                  : "bg-rose-600 text-white",
-                              )}
-                            >
-                              {unreadCount > 99 ? "99+" : unreadCount}
-                            </span>
-                          )
-                        )}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            >
+              <Icon
+                className={cn(
+                  "h-4 w-4 shrink-0",
+                  active ? "text-white" : "text-[var(--text-muted)] group-hover:text-[var(--tcu-blue)]",
+                )}
+              />
+              {!isCompact && <span className="truncate">{item.label}</span>}
+            </Link>
           );
         })}
       </nav>
@@ -327,37 +336,44 @@ export function AppShell({
   }
 
   function renderUserFooter(isCompact: boolean) {
+    const label = userDisplayName || userEmail || "Internal Team";
     return (
       <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5">
-        <div className={cn("flex items-center gap-2.5", isCompact ? "justify-center" : "px-1")}>
-          <span
-            title={isCompact ? `${userEmail ?? "Internal Team"} (${userRole ?? "TCU Member"})` : undefined}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)] text-[11px] font-bold text-[var(--tcu-lime)]"
-          >
-            {getInitials(userEmail)}
+        <Link
+          href="/account/profile"
+          onClick={() => setMobileOpen(false)}
+          title={isCompact ? `${label} · Account Profile` : "Open Account Profile"}
+          className={cn(
+            "flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-[var(--bg-subtle)]",
+            isCompact ? "justify-center" : "",
+          )}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)] text-[11px] font-bold text-[var(--tcu-lime)]">
+            {getInitials(userDisplayName ?? userEmail)}
           </span>
           {!isCompact && (
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
-                {userEmail ?? "Internal Team"}
+                {label}
               </div>
               <div className="truncate text-[11px] text-[var(--text-muted)]">
-                {userRole ? userRole.replaceAll("_", " ") : "TCU Member"}
+                {formatRoleLabel(userRole)}
               </div>
             </div>
           )}
-        </div>
-        {authEnabled ? (
-          <button
-            type="button"
-            title={isCompact ? "Sign out" : undefined}
-            onClick={handleLogout}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-          >
-            <LogOut className="h-3.5 w-3.5 shrink-0" />
-            {!isCompact && <span>Sign out</span>}
-          </button>
-        ) : null}
+        </Link>
+        <button
+          type="button"
+          title={isCompact ? (authEnabled ? "Log out" : "Dev Bypass Active") : undefined}
+          disabled={loggingOut || !authEnabled}
+          onClick={handleLogout}
+          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0" />
+          {!isCompact && (
+            <span>{loggingOut ? "Signing out..." : authEnabled ? "Log out" : "Auth Bypass"}</span>
+          )}
+        </button>
       </div>
     );
   }
@@ -368,58 +384,57 @@ export function AppShell({
       <aside
         className={cn(
           "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[var(--border-subtle)] bg-white transition-[width] duration-200 lg:flex print:hidden",
-          sidebarCollapsed ? "w-[72px]" : "w-64",
+          sidebarCollapsed ? "w-[72px]" : "w-60",
         )}
       >
         <div
           className={cn(
-            "bg-[var(--tcu-navy)] py-3",
-            sidebarCollapsed ? "flex flex-col items-center gap-2 px-2" : "px-3.5",
+            "flex h-14 items-center bg-[var(--tcu-navy)]",
+            sidebarCollapsed ? "justify-center px-2" : "justify-between gap-2 px-4",
           )}
         >
-          <div className={cn("flex items-center", sidebarCollapsed ? "justify-center" : "justify-between gap-2")}>
-            <Link href="/overview" className="block min-w-0">
-              {sidebarCollapsed ? (
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold tracking-tight text-[var(--tcu-lime)]">
-                  TCU
-                </span>
-              ) : (
-                <Image
-                  src="/brand/tcu-logo-light.png"
-                  alt="The Creative Unit"
-                  width={140}
-                  height={36}
-                  priority
-                  className="h-auto w-32"
-                />
-              )}
-            </Link>
+          {sidebarCollapsed ? (
             <button
               type="button"
               onClick={toggleSidebarCollapse}
-              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="rounded-md p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              className="flex items-center justify-center rounded-[9px] transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
+              <Image
+                src="/brand/tcu-icon.png"
+                alt="Expand sidebar"
+                width={34}
+                height={34}
+                unoptimized
+                priority
+                className="h-8.5 w-8.5 rounded-[8px]"
+              />
             </button>
-          </div>
-          {!sidebarCollapsed && (
-            <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-300">
-                TCU-OS
-              </span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-[var(--tcu-lime)]">
-                IST · INR
-              </span>
-            </div>
+          ) : (
+            <>
+              <Link href="/overview" className="block min-w-0">
+                <Image
+                  src="/brand/tcu-logo-light.png"
+                  alt="The Creative Unit"
+                  width={132}
+                  height={34}
+                  priority
+                  className="h-auto w-28"
+                />
+              </Link>
+              <button
+                type="button"
+                onClick={toggleSidebarCollapse}
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+                className="rounded-md p-1.5 text-slate-300 transition hover:bg-white/10 hover:text-white"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
+            </>
           )}
         </div>
-        <div className="tcu-accent-strip" />
         {renderNavContent(sidebarCollapsed)}
         {renderUserFooter(sidebarCollapsed)}
       </aside>
@@ -439,7 +454,7 @@ export function AppShell({
                 alt="The Creative Unit"
                 width={132}
                 height={34}
-                className="h-auto w-32"
+                className="h-auto w-28"
               />
               <button
                 type="button"
@@ -450,7 +465,6 @@ export function AppShell({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="tcu-accent-strip" />
             {renderNavContent(false)}
             {renderUserFooter(false)}
           </aside>
@@ -459,7 +473,7 @@ export function AppShell({
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-white/95 px-4 backdrop-blur-xs lg:px-8 print:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-white/90 px-4 backdrop-blur-md lg:px-8 print:hidden">
           <div className="flex flex-1 items-center gap-3">
             <button
               type="button"
@@ -485,10 +499,10 @@ export function AppShell({
                 }}
                 placeholder="Search brands, content, shoots, or modules... (Ctrl+K)"
                 aria-label="Global search"
-                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-1.5 pr-3 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-1.5 pr-3 pl-8 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--tcu-blue)] focus:bg-white focus:ring-2 focus:ring-[var(--tcu-blue)]/15 focus:outline-none"
               />
               {searchOpen ? (
-                <div className="absolute right-0 left-0 z-40 mt-1.5 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-lg">
+                <div className="animate-tcu-in absolute right-0 left-0 z-40 mt-1.5 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-xl">
                   {searchResults.length === 0 && globalHits.length === 0 && !searchingGlobal ? (
                     <div className="px-3 py-3 text-xs text-[var(--text-muted)]">
                       No matching modules or records
@@ -594,7 +608,7 @@ export function AppShell({
                     New Content
                   </Link>
                   <Link
-                    href="/shoots?new=1"
+                    href="/production/shoots?new=1"
                     onClick={() => setQuickCreateOpen(false)}
                     className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
                   >
@@ -610,7 +624,7 @@ export function AppShell({
                     New Task
                   </Link>
                   <Link
-                    href="/publishing?new=1"
+                    href="/production/publishing?new=1"
                     onClick={() => setQuickCreateOpen(false)}
                     className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
                   >
@@ -618,7 +632,7 @@ export function AppShell({
                     Schedule Post
                   </Link>
                   <Link
-                    href="/communications?new=1"
+                    href="/brands/communications?new=1"
                     onClick={() => setQuickCreateOpen(false)}
                     className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
                   >
@@ -627,7 +641,7 @@ export function AppShell({
                   </Link>
                   <div className="my-1 border-t border-[var(--border-subtle)]" />
                   <Link
-                    href="/team?invite=1"
+                    href="/people/team?invite=1"
                     onClick={() => setQuickCreateOpen(false)}
                     className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
                   >
@@ -635,7 +649,7 @@ export function AppShell({
                     Invite Team Member
                   </Link>
                   <Link
-                    href="/settings"
+                    href="/account/settings"
                     onClick={() => setQuickCreateOpen(false)}
                     className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
                   >
@@ -646,6 +660,15 @@ export function AppShell({
               ) : null}
             </div>
 
+            <Link
+              href="/people/connect"
+              title="Connect (Messages & Video Calls)"
+              aria-label="Connect (Messages & Video Calls)"
+              className="rounded-lg p-1.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--tcu-blue)]"
+            >
+              <MessageSquare className="h-4.5 w-4.5" />
+            </Link>
+
             <div className="relative">
               <button
                 type="button"
@@ -653,6 +676,7 @@ export function AppShell({
                   setNotifOpen((prev) => !prev);
                   setQuickCreateOpen(false);
                   setSearchOpen(false);
+                  setAccountOpen(false);
                 }}
                 aria-label="Notifications"
                 aria-expanded={notifOpen}
@@ -660,7 +684,7 @@ export function AppShell({
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white">
+                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--tcu-magenta)] px-1 text-[9px] font-bold text-white">
                     {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
@@ -673,7 +697,7 @@ export function AppShell({
                       Notifications ({unreadCount} unread)
                     </span>
                     <Link
-                      href="/notifications"
+                      href="/account/notifications"
                       onClick={() => setNotifOpen(false)}
                       className="text-xs font-semibold text-[var(--tcu-navy)] hover:underline"
                     >
@@ -689,7 +713,7 @@ export function AppShell({
                       {unreadNotifs.map((n) => (
                         <Link
                           key={n.id}
-                          href={n.linkHref || "/notifications"}
+                          href={n.linkHref || "/account/notifications"}
                           onClick={() => setNotifOpen(false)}
                           className="block px-3.5 py-2.5 transition hover:bg-[var(--bg-subtle)]"
                         >
@@ -706,10 +730,89 @@ export function AppShell({
                 </div>
               )}
             </div>
+
+            {/* Account Profile & Logout Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountOpen((prev) => !prev);
+                  setNotifOpen(false);
+                  setQuickCreateOpen(false);
+                  setSearchOpen(false);
+                }}
+                aria-label="Account menu"
+                aria-expanded={accountOpen}
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-white px-2 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--tcu-navy)] text-[10px] font-bold text-[var(--tcu-lime)]">
+                  {getInitials(userDisplayName ?? userEmail)}
+                </span>
+                <span className="hidden max-w-[120px] truncate sm:inline">
+                  {userDisplayName || userEmail || "Account"}
+                </span>
+                <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
+              </button>
+
+              {accountOpen && (
+                <div className="absolute right-0 top-full z-40 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-lg">
+                  <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 px-3.5 py-2.5">
+                    <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
+                      {userDisplayName || "TCU Team Member"}
+                    </div>
+                    <div className="truncate text-[11px] text-[var(--text-muted)]">
+                      {userEmail}
+                    </div>
+                    {userRole && (
+                      <span className="mt-1 inline-block rounded bg-[var(--tcu-navy)] px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
+                        {formatRoleLabel(userRole)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="py-1">
+                    <Link
+                      href="/account/profile"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                    >
+                      <UserCircle className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+                      My Profile &amp; Password
+                    </Link>
+                    <Link
+                      href="/account/settings"
+                      onClick={() => setAccountOpen(false)}
+                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)]"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+                      Organization Settings
+                    </Link>
+                  </div>
+                  <div className="border-t border-[var(--border-subtle)] py-1">
+                    <button
+                      type="button"
+                      disabled={loggingOut || !authEnabled}
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      {loggingOut ? "Signing out..." : authEnabled ? "Log out" : "Auth Bypass Active"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+          <RouteTransitionShell>{children}</RouteTransitionShell>
+        </main>
+        <footer className="mx-auto mt-4 w-full max-w-7xl px-4 pb-6 lg:px-8 print:hidden">
+          <div className="flex flex-col items-start justify-between gap-2 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center">
+            <span>The Creative Unit · Agency Workspace</span>
+            <span>Chhatrapati Sambhajinagar · thecreativeunit.in</span>
+          </div>
+        </footer>
       </div>
     </div>
   );

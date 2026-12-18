@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { isAuthEnabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
+import { canAccessRecord } from "@/server/permissions/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +18,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   return (
     <AppShell
       userEmail={ctx.email}
+      userDisplayName={ctx.member.displayName}
       userRole={ctx.member.role}
       authEnabled={isAuthEnabled()}
+      canAccessFinance={canAccessRecord(ctx.member, "invoices", "read")}
+      canAccessTeam={ctx.member.isActive}
     >
       {children}
     </AppShell>

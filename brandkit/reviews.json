@@ -1,0 +1,76 @@
+{
+  "reviews": [
+    {
+      "stage": "palette",
+      "name": "Slate Atelier",
+      "premise": "Warm alabaster paper with deep TCU midnight navy and calm steel-blue accents for fatigue-free, all-day executive work.",
+      "keywords": [
+        "calm",
+        "editorial",
+        "executive"
+      ],
+      "palette": [
+        { "hex": "#132238", "name": "Midnight Slate (Primary / Ink)" },
+        { "hex": "#F6F5F1", "name": "Warm Alabaster (Canvas)" },
+        { "hex": "#FFFFFF", "name": "Soft Ivory Card (Surface)" },
+        { "hex": "#2B5B84", "name": "Steel Sapphire (Accent / Focus)" },
+        { "hex": "#4D7C6F", "name": "Muted Sage (Success / Support)" },
+        { "hex": "#667085", "name": "Pewter Grey (Muted Text)" }
+      ],
+      "logo_ideas": [
+        "Preserve official stacked TCU icon mark untouched on dark midnight tile",
+        "Pair icon with clean neutral workspace surfaces and restrained steel-blue active states"
+      ],
+      "background_color": "#F6F5F1",
+      "text_color": "#132238"
+    },
+    {
+      "stage": "palette",
+      "name": "Obsidian Cashmere",
+      "premise": "Gallery-grade warm stone neutrals with rich charcoal ink and brushed bronze accents for a quiet luxury studio feel.",
+      "keywords": [
+        "luxury",
+        "warm",
+        "timeless"
+      ],
+      "palette": [
+        { "hex": "#1F242B", "name": "Obsidian Ink (Primary / Text)" },
+        { "hex": "#F2F0EC", "name": "Cashmere Stone (Canvas)" },
+        { "hex": "#FCFBF9", "name": "Pearl Paper (Surface)" },
+        { "hex": "#8C6A43", "name": "Brushed Bronze (Accent / Highlights)" },
+        { "hex": "#355C69", "name": "Slate Teal (Support / Info)" },
+        { "hex": "#6E6A63", "name": "Warm Umber Grey (Muted Text)" }
+      ],
+      "logo_ideas": [
+        "Preserve official stacked TCU icon mark untouched for brand continuity",
+        "Use warm cashmere cards with fine stone borders and subtle bronze active indicators"
+      ],
+      "background_color": "#F2F0EC",
+      "text_color": "#1F242B"
+    },
+    {
+      "stage": "palette",
+      "name": "Mineral Harbour",
+      "premise": "Crisp yet softened mist-paper canvas with deep harbour ink, muted cerulean, and eucalyptus tones for modern clarity.",
+      "keywords": [
+        "modern",
+        "balanced",
+        "crisp"
+      ],
+      "palette": [
+        { "hex": "#0F1F33", "name": "Harbour Ink (Primary / Text)" },
+        { "hex": "#F4F6F7", "name": "Mist Paper (Canvas)" },
+        { "hex": "#FBFCFD", "name": "Cloud Surface (Cards)" },
+        { "hex": "#31688E", "name": "Dusty Cerulean (Accent / Focus)" },
+        { "hex": "#4E8076", "name": "Eucalyptus (Success / Support)" },
+        { "hex": "#5E6B78", "name": "Slate Mist (Muted Text)" }
+      ],
+      "logo_ideas": [
+        "Preserve official stacked TCU icon mark untouched on navy container",
+        "Replace harsh neon accents in UI chrome with calm cerulean and eucalyptus tokens"
+      ],
+      "background_color": "#F4F6F7",
+      "text_color": "#0F1F33"
+    }
+  ]
+}
