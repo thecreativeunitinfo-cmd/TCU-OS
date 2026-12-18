@@ -31,7 +31,16 @@ service cloud.firestore {
     }
 
     function isOrgWideOperator(orgId) {
-      return hasAnyRole(orgId, ['OWNER', 'ADMIN', 'OPS_MANAGER']);
+      return hasAnyRole(orgId, [
+        'FOUNDER_DIRECTOR',
+        'HR_MANAGER_PR',
+        'EXECUTIVE_MANAGER',
+        'EVENT_FULLSTACK_DEV',
+        'UI_UX_GRAPHIC_DESIGNER',
+        'OWNER',
+        'ADMIN',
+        'OPS_MANAGER',
+      ]);
     }
 
     function canReadBrand(orgId, brandId) {
@@ -51,10 +60,11 @@ service cloud.firestore {
       allow read: if isActiveMember(orgId);
       allow write: if false;
 
-      // Members can read their own membership document; Owner/Admin/Ops Manager can read all members.
+      // Members can read their own membership document; Admin/Executive Manager can read all members.
       match /members/{uid} {
         allow read: if isActiveMember(orgId) &&
-          (request.auth.uid == uid || hasAnyRole(orgId, ['OWNER', 'ADMIN', 'OPS_MANAGER']));
+          (request.auth.uid == uid ||
+           hasAnyRole(orgId, ['FOUNDER_DIRECTOR', 'HR_MANAGER_PR', 'EXECUTIVE_MANAGER', 'OWNER', 'ADMIN', 'OPS_MANAGER']));
         allow write: if false;
       }
 

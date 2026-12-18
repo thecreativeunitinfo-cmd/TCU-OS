@@ -15,6 +15,7 @@ const eslintConfig = [
     ignores: [
       ".next/**",
       ".open-next/**",
+      ".pages-dist/**",
       ".wrangler/**",
       "out/**",
       "build/**",
