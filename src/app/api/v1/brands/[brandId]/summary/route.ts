@@ -4,8 +4,8 @@ import { getTodayIsoDate } from "@/lib/dates/ist";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
-import { requireBrandInOrg } from "@/server/services/brand-sync";
-import { calculateDeliverableProgress } from "@/server/services/deliverables";
+import { requireBrandInOrg } from "@/features/brands/services/brand-sync";
+import { calculateDeliverableProgress } from "@/features/brands/services/deliverables";
 import type {
   BrandContactDoc,
   ContentItemDoc,

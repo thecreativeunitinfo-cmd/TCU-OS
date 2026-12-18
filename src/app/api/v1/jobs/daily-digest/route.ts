@@ -4,7 +4,7 @@ import { AppError, handleApiError, ok } from "@/lib/api/response";
 import { dailyDigestJobSchema } from "@/lib/validation/schemas";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
-import { runDailyDigestJob } from "@/server/services/notification-writer";
+import { runDailyDigestJob } from "@/features/notifications/services/notification-writer";
 import { DEFAULT_ORG_ID, type JobRunDoc } from "@/types/domain";
 
 function matchesCronSecret(headerValue: string | null): boolean {

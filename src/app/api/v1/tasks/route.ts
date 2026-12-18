@@ -5,8 +5,8 @@ import { requireSession } from "@/server/auth/session";
 import { getAdminDb, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
-import { requireBrandInOrg } from "@/server/services/brand-sync";
-import { emitNotificationsSafe } from "@/server/services/notification-writer";
+import { requireBrandInOrg } from "@/features/brands/services/brand-sync";
+import { emitNotificationsSafe } from "@/features/notifications/services/notification-writer";
 import {
   CURRENT_SCHEMA_VERSION,
   type ContentItemDoc,

@@ -3,13 +3,13 @@ import { KanbanBoardSkeleton } from "@/components/ui/PageSkeletons";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 
 const TasksWorkspaceClient = nextDynamic(
-  () => import("@/components/features/tasks/TasksWorkspaceClient").then((m) => m.TasksWorkspaceClient),
+  () => import("@/features/tasks/components/TasksWorkspaceClient").then((m) => m.TasksWorkspaceClient),
   { loading: () => <KanbanBoardSkeleton columns={6} /> },
 );
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";
-import { computeTeamWorkload, type MemberWorkloadRow } from "@/server/services/task-workload";
+import { computeTeamWorkload, type MemberWorkloadRow } from "@/features/tasks/services/task-workload";
 import type { BrandDoc, ContentItemDoc, MemberDoc, ProductionTaskDoc } from "@/types/domain";
 
 export default async function TasksPage({

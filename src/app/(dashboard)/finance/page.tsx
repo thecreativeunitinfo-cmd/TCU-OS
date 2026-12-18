@@ -9,12 +9,12 @@ import {
   reconcileInvoiceBalances,
   type FinanceSummaryMetrics,
   type InvoiceReconciliationResult,
-} from "@/server/services/finance";
+} from "@/features/finance/services/finance";
 import type { BrandDoc, ExpenseDoc, InvoiceDoc, PaymentDoc } from "@/types/domain";
 
 const FinanceWorkspaceClient = nextDynamic(
   () =>
-    import("@/components/features/finance/FinanceWorkspaceClient").then(
+    import("@/features/finance/components/FinanceWorkspaceClient").then(
       (m) => m.FinanceWorkspaceClient,
     ),
   { loading: () => <WorkspaceListSkeleton kpis={6} /> },

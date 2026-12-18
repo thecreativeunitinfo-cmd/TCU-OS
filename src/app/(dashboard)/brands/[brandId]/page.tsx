@@ -4,13 +4,13 @@ import { DetailPageSkeleton } from "@/components/ui/PageSkeletons";
 import { getTodayIsoDate } from "@/lib/dates/ist";
 
 const BrandDetailClient = nextDynamic(
-  () => import("@/components/features/brands/BrandDetailClient").then((m) => m.BrandDetailClient),
+  () => import("@/features/brands/components/BrandDetailClient").then((m) => m.BrandDetailClient),
   { loading: () => <DetailPageSkeleton /> },
 );
 import { requireSession } from "@/server/auth/session";
 import { orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";
-import { calculateDeliverableProgress } from "@/server/services/deliverables";
+import { calculateDeliverableProgress } from "@/features/brands/services/deliverables";
 import type {
   AuditEventDoc,
   BrandContactDoc,

@@ -110,7 +110,7 @@ export async function GET(req: NextRequest) {
             category: "SHOOT",
             title: s.title,
             subtitle: `${s.brandName} · ${s.location}`,
-            href: `/shoots/${s.id}`,
+            href: `/production/shoots/${s.id}`,
           });
         }
       }
@@ -152,7 +152,7 @@ export async function GET(req: NextRequest) {
             category: "PUBLICATION",
             title: `${p.platform} · ${p.contentTitle}`,
             subtitle: `${p.brandName} · ${p.status}`,
-            href: `/publishing/${p.id}`,
+            href: `/production/publishing/${p.id}`,
           });
         }
       }
@@ -172,7 +172,7 @@ export async function GET(req: NextRequest) {
             category: "COMMUNICATION",
             title: `${c.brandName} (${c.channel})`,
             subtitle: c.summary.slice(0, 72),
-            href: "/communications",
+            href: "/brands/communications",
           });
         }
       }

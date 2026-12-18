@@ -8,7 +8,7 @@ import {
   computeFinanceSummary,
   isInvoicePastDue,
   reconcileInvoiceBalances,
-} from "@/server/services/finance";
+} from "@/features/finance/services/finance";
 import type { ExpenseDoc, InvoiceDoc, PaymentDoc } from "@/types/domain";
 
 export async function GET(req: NextRequest) {

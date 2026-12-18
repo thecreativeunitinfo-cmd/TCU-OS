@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { InvoicePrintClient } from "@/components/features/finance/InvoicePrintClient";
+import { InvoicePrintClient } from "@/features/finance/components/InvoicePrintClient";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";

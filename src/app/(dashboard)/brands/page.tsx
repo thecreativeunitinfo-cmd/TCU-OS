@@ -7,7 +7,7 @@ import { assertPermission, canAccessRecord } from "@/server/permissions/rbac";
 import type { BrandDoc } from "@/types/domain";
 
 const BrandDirectoryClient = nextDynamic(
-  () => import("@/components/features/brands/BrandDirectoryClient").then((m) => m.BrandDirectoryClient),
+  () => import("@/features/brands/components/BrandDirectoryClient").then((m) => m.BrandDirectoryClient),
   { loading: () => <WorkspaceListSkeleton kpis={0} /> },
 );
 
@@ -19,6 +19,8 @@ export default async function BrandsPage({
   const ctx = await requireSession();
   const scope = assertPermission(ctx.member, "brands", "read");
   const canCreate = canAccessRecord(ctx.member, "brands", "create");
+  const canEdit = canAccessRecord(ctx.member, "brands", "update");
+  const canArchive = canAccessRecord(ctx.member, "brands", "delete");
   const sp = await searchParams;
   const openNewByDefault = sp.new === "1";
 
@@ -40,6 +42,8 @@ export default async function BrandsPage({
     <BrandDirectoryClient
       initialBrands={brands}
       canCreate={canCreate}
+      canEdit={canEdit}
+      canArchive={canArchive}
       openNewByDefault={openNewByDefault}
     />
   );

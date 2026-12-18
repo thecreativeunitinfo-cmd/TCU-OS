@@ -4,7 +4,7 @@ import { DetailPageSkeleton } from "@/components/ui/PageSkeletons";
 import { requireSession } from "@/server/auth/session";
 
 const ContentDetailClient = nextDynamic(
-  () => import("@/components/features/content/ContentDetailClient").then((m) => m.ContentDetailClient),
+  () => import("@/features/content/components/ContentDetailClient").then((m) => m.ContentDetailClient),
   { loading: () => <DetailPageSkeleton /> },
 );
 import { orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";

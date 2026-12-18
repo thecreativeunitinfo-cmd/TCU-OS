@@ -9,7 +9,7 @@ import type { InvoiceDoc, PaymentDoc } from "@/types/domain";
 
 const InvoiceDetailClient = nextDynamic(
   () =>
-    import("@/components/features/finance/InvoiceDetailClient").then(
+    import("@/features/finance/components/InvoiceDetailClient").then(
       (m) => m.InvoiceDetailClient,
     ),
   { loading: () => <DetailPageSkeleton /> },

@@ -3,7 +3,7 @@ import { WorkspaceListSkeleton } from "@/components/ui/PageSkeletons";
 import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 
 const ContentWorkspaceClient = nextDynamic(
-  () => import("@/components/features/content/ContentWorkspaceClient").then((m) => m.ContentWorkspaceClient),
+  () => import("@/features/content/components/ContentWorkspaceClient").then((m) => m.ContentWorkspaceClient),
   { loading: () => <WorkspaceListSkeleton kpis={4} /> },
 );
 import { requireSession } from "@/server/auth/session";

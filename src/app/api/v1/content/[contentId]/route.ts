@@ -5,7 +5,7 @@ import { requireSession } from "@/server/auth/session";
 import { getAdminDb, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
-import { assertContentStatusTransition } from "@/server/services/content-workflow";
+import { assertContentStatusTransition } from "@/features/content/services/content-workflow";
 import type { ContentItemDoc, MemberDoc, PublicationDoc } from "@/types/domain";
 
 export async function GET(

@@ -5,7 +5,7 @@ import { requireSession } from "@/server/auth/session";
 import { getAdminDb, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
-import { requireBrandInOrg, syncDenormalizedBrandName } from "@/server/services/brand-sync";
+import { requireBrandInOrg, syncDenormalizedBrandName } from "@/features/brands/services/brand-sync";
 import type { BrandDoc } from "@/types/domain";
 
 export async function GET(
@@ -49,19 +49,33 @@ export async function PATCH(
         nameChangedTo = input.name;
       }
 
+      const nowIso = new Date().toISOString();
       const next: BrandDoc = {
         ...existing,
         ...input,
         brandCode: existing.brandCode, // immutable
-        updatedAt: new Date().toISOString(),
+        updatedAt: nowIso,
       };
+
+      if (input.status === "ARCHIVED") {
+        next.archivedAt = existing.archivedAt ?? nowIso;
+      } else if (input.status && existing.status === "ARCHIVED") {
+        delete next.archivedAt;
+      }
+
+      const auditAction =
+        existing.status === "ARCHIVED" && input.status && input.status !== "ARCHIVED"
+          ? "BRAND_RESTORED"
+          : input.status === "ARCHIVED" && existing.status !== "ARCHIVED"
+            ? "BRAND_ARCHIVED"
+            : "BRAND_UPDATED";
 
       tx.set(brandRef, next);
       await recordAuditEvent({
         actorUserId: ctx.uid,
         entityType: "brand",
         entityId: brandId,
-        action: "BRAND_UPDATED",
+        action: auditAction,
         before: { name: existing.name, status: existing.status, packageName: existing.packageName },
         after: { name: next.name, status: next.status, packageName: next.packageName },
         orgId: ctx.orgId,

@@ -5,7 +5,7 @@ import { requireSession } from "@/server/auth/session";
 import { getAdminDb, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
-import { requireBrandInOrg } from "@/server/services/brand-sync";
+import { requireBrandInOrg } from "@/features/brands/services/brand-sync";
 import { CURRENT_SCHEMA_VERSION, type ContentItemDoc, type MemberDoc } from "@/types/domain";
 
 export async function GET(req: NextRequest) {
