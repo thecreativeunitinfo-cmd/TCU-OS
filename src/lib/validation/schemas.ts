@@ -649,9 +649,32 @@ export const dailyDigestJobSchema = z.object({
 
 export const updateMyProfileSchema = z
   .object({
-    displayName: z.string().trim().min(2, "Display name must be at least 2 characters.").max(120).optional(),
+    displayName: z
+      .string()
+      .trim()
+      .min(2, "Display name must be at least 2 characters.")
+      .max(120)
+      .optional(),
     specialty: z.string().trim().max(100).nullable().optional(),
+    photoUrl: z
+      .string()
+      .trim()
+      .max(200_000, "Profile picture is too large after compression.")
+      .refine(
+        (val) =>
+          val.startsWith("https://") ||
+          /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+        "Profile picture must be a PNG, JPEG, or WebP image.",
+      )
+      .nullable()
+      .optional(),
   })
-  .refine((data) => data.displayName !== undefined || data.specialty !== undefined, {
-    message: "Provide displayName or specialty to update.",
-  });
+  .refine(
+    (data) =>
+      data.displayName !== undefined ||
+      data.specialty !== undefined ||
+      data.photoUrl !== undefined,
+    {
+      message: "Provide displayName, specialty, or photoUrl to update.",
+    },
+  );

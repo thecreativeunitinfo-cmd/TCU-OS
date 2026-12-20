@@ -71,6 +71,18 @@ const PRIMARY_NAV_ITEMS = [
     icon: Users,
     matchPrefixes: ["/people/team"],
   },
+  {
+    href: "/people/connect",
+    label: "Messages",
+    icon: MessageSquare,
+    matchPrefixes: ["/people/connect"],
+  },
+  {
+    href: "/account/notifications",
+    label: "Notifications",
+    icon: Bell,
+    matchPrefixes: ["/account/notifications"],
+  },
 ] as const;
 
 const ALL_NAV_ITEMS = [
@@ -80,7 +92,7 @@ const ALL_NAV_ITEMS = [
   { href: "/tasks", label: "Tasks", icon: CheckSquare, group: "Core", keywords: "workload overdue my tasks" },
   { href: "/finance", label: "Finance", icon: IndianRupee, group: "Core", keywords: "invoices payments expenses" },
   { href: "/people/team", label: "Team", icon: Users, group: "Core", keywords: "members roles invitations org chart" },
-  { href: "/people/connect", label: "Connect (Chat & Calls)", icon: MessageSquare, group: "Core", keywords: "messages dm chat video call meetings" },
+  { href: "/people/connect", label: "Connect (Messages)", icon: MessageSquare, group: "Core", keywords: "messages dm chat channels" },
   { href: "/people/team?tab=orgchart", label: "Org Chart", icon: Users, group: "Core", keywords: "hierarchy org chart reporting employees interns" },
   { href: "/production/shoots", label: "Shoots", icon: Camera, group: "Production", keywords: "calendar crew production" },
   { href: "/production/editing", label: "Editing Queue", icon: Scissors, group: "Production", keywords: "drafts cuts video" },
@@ -108,6 +120,7 @@ export function AppShell({
   userEmail,
   userDisplayName,
   userRole,
+  userPhotoUrl,
   authEnabled = false,
   canAccessFinance = true,
   canAccessTeam = true,
@@ -116,6 +129,7 @@ export function AppShell({
   userEmail?: string;
   userDisplayName?: string;
   userRole?: string;
+  userPhotoUrl?: string;
   authEnabled?: boolean;
   canAccessFinance?: boolean;
   canAccessTeam?: boolean;
@@ -127,12 +141,8 @@ export function AppShell({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [unreadNotifs, setUnreadNotifs] = useState<
-    Array<{ id: string; title: string; message: string; linkHref?: string; createdAt: string }>
-  >([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [globalHits, setGlobalHits] = useState<
     Array<{ id: string; category: string; title: string; subtitle: string; href: string }>
@@ -213,7 +223,6 @@ export function AppShell({
       } else if (e.key === "Escape") {
         setSearchOpen(false);
         setQuickCreateOpen(false);
-        setNotifOpen(false);
         setAccountOpen(false);
       }
     }
@@ -240,7 +249,6 @@ export function AppShell({
           };
         };
         if (!cancelled && json.data) {
-          setUnreadNotifs(json.data.items);
           setUnreadCount(json.data.unreadCount);
         }
       } catch {
@@ -307,6 +315,7 @@ export function AppShell({
           const active = item.matchPrefixes.some(
             (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
           );
+          const showUnreadBadge = item.href === "/account/notifications" && unreadCount > 0;
           return (
             <Link
               key={item.href}
@@ -314,7 +323,7 @@ export function AppShell({
               title={isCompact ? item.label : undefined}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "group flex items-center rounded-lg text-sm font-medium transition-colors",
+                "group relative flex items-center rounded-lg text-sm font-medium transition-colors",
                 isCompact ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2",
                 active
                   ? "bg-[var(--tcu-navy)] text-white shadow-2xs"
@@ -327,7 +336,22 @@ export function AppShell({
                   active ? "text-white" : "text-[var(--text-muted)] group-hover:text-[var(--tcu-blue)]",
                 )}
               />
-              {!isCompact && <span className="truncate">{item.label}</span>}
+              {!isCompact && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+              {showUnreadBadge && (
+                <span
+                  className={cn(
+                    "inline-flex items-center justify-center rounded-full px-1.5 text-[9.5px] font-bold leading-4",
+                    isCompact
+                      ? "absolute right-1 top-1 h-4 min-w-[16px] px-1"
+                      : "h-4.5 min-w-[18px]",
+                    active
+                      ? "bg-white text-[var(--tcu-navy)]"
+                      : "bg-[var(--tcu-navy)] text-white",
+                  )}
+                >
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </Link>
           );
         })}
@@ -660,84 +684,12 @@ export function AppShell({
               ) : null}
             </div>
 
-            <Link
-              href="/people/connect"
-              title="Connect (Messages & Video Calls)"
-              aria-label="Connect (Messages & Video Calls)"
-              className="rounded-lg p-1.5 text-[var(--text-secondary)] transition hover:bg-[var(--bg-subtle)] hover:text-[var(--tcu-blue)]"
-            >
-              <MessageSquare className="h-4.5 w-4.5" />
-            </Link>
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((prev) => !prev);
-                  setQuickCreateOpen(false);
-                  setSearchOpen(false);
-                  setAccountOpen(false);
-                }}
-                aria-label="Notifications"
-                aria-expanded={notifOpen}
-                className="relative inline-flex rounded-lg border border-[var(--border-subtle)] bg-white p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[var(--tcu-magenta)] px-1 text-[9px] font-bold text-white">
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {notifOpen && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-80 overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-lg">
-                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2.5">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">
-                      Notifications ({unreadCount} unread)
-                    </span>
-                    <Link
-                      href="/account/notifications"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-xs font-semibold text-[var(--tcu-navy)] hover:underline"
-                    >
-                      View all
-                    </Link>
-                  </div>
-                  {unreadNotifs.length === 0 ? (
-                    <div className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
-                      No unread alerts right now.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-[var(--border-subtle)]">
-                      {unreadNotifs.map((n) => (
-                        <Link
-                          key={n.id}
-                          href={n.linkHref || "/account/notifications"}
-                          onClick={() => setNotifOpen(false)}
-                          className="block px-3.5 py-2.5 transition hover:bg-[var(--bg-subtle)]"
-                        >
-                          <div className="text-xs font-semibold text-[var(--text-primary)]">
-                            {n.title}
-                          </div>
-                          <div className="mt-0.5 line-clamp-2 text-[11px] text-[var(--text-secondary)]">
-                            {n.message}
-                          </div>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
             {/* Account Profile & Logout Menu */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => {
                   setAccountOpen((prev) => !prev);
-                  setNotifOpen(false);
                   setQuickCreateOpen(false);
                   setSearchOpen(false);
                 }}
@@ -745,9 +697,20 @@ export function AppShell({
                 aria-expanded={accountOpen}
                 className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-white px-2 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--tcu-navy)] text-[10px] font-bold text-[var(--tcu-lime)]">
-                  {getInitials(userDisplayName ?? userEmail)}
-                </span>
+                {userPhotoUrl ? (
+                  <Image
+                    src={userPhotoUrl}
+                    alt={userDisplayName || "Profile"}
+                    width={24}
+                    height={24}
+                    unoptimized
+                    className="h-6 w-6 rounded-md object-cover"
+                  />
+                ) : (
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--tcu-navy)] text-[10px] font-bold text-[var(--tcu-lime)]">
+                    {getInitials(userDisplayName ?? userEmail)}
+                  </span>
+                )}
                 <span className="hidden max-w-[120px] truncate sm:inline">
                   {userDisplayName || userEmail || "Account"}
                 </span>

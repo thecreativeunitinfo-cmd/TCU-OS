@@ -25,22 +25,6 @@ export interface TeamMessageDoc {
   createdAt: string;
 }
 
-export interface MeetingDoc {
-  id: string;
-  organizationId: string;
-  title: string;
-  agenda?: string;
-  roomSlug: string;
-  meetingUrl: string;
-  startsAt: string;
-  durationMinutes: number;
-  hostUid: string;
-  hostName: string;
-  attendeeIds: string[];
-  status: "SCHEDULED" | "LIVE" | "ENDED";
-  createdAt: string;
-}
-
 /** Deterministic 1-on-1 DM channel ID regardless of sender/recipient order. */
 export function buildDmChannelId(uidA: string, uidB: string): string {
   const [first, second] = [uidA.trim(), uidB.trim()].sort();
@@ -58,19 +42,6 @@ export function canAccessChannel(uid: string, channelId: string): boolean {
     return parts.length === 2 && (parts[0] === uid || parts[1] === uid);
   }
   return DEFAULT_TEAM_CHANNELS.some((c) => c.id === channelId);
-}
-
-export function buildMeetingRoomSlug(seed: string): string {
-  const cleaned = seed
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32);
-  return `tcu-os-${cleaned || "meeting"}`;
-}
-
-export function buildMeetingRoomUrl(roomSlug: string): string {
-  return `https://meet.jit.si/${encodeURIComponent(roomSlug)}`;
 }
 
 export function getOrgTier(role: MemberDoc["role"]): "LEADERSHIP" | "MANAGEMENT" | "TEAM" {

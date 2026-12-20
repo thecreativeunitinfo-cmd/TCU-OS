@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { GitFork, LayoutGrid, Mail, MessageSquare, Phone, Video } from "lucide-react";
+import { GitFork, LayoutGrid, Mail, MessageSquare, Phone } from "lucide-react";
 import { getOrgTier } from "@/features/connect/services/connect";
 import { formatRoleLabel, type MemberDoc } from "@/types/domain";
 
@@ -165,20 +165,13 @@ function OrgNodeCard({
       </div>
 
       {!isSelf ? (
-        <div className="mt-2.5 flex items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5">
+        <div className="mt-2.5 border-t border-[var(--border-subtle)] pt-2.5">
           <Link
             href={`/people/connect?dm=${encodeURIComponent(member.uid)}`}
-            className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
           >
-            <MessageSquare className="h-3 w-3 text-[var(--tcu-blue)]" />
+            <MessageSquare className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
             Message
-          </Link>
-          <Link
-            href={`/people/connect?tab=meetings&call=${encodeURIComponent(member.uid)}`}
-            className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[var(--tcu-navy)] px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)]"
-          >
-            <Video className="h-3 w-3 text-[var(--tcu-lime)]" />
-            Call
           </Link>
         </div>
       ) : null}

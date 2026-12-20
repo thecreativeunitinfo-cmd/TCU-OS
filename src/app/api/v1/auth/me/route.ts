@@ -47,6 +47,11 @@ export async function PATCH(req: NextRequest) {
             ? { specialty: input.specialty }
             : { specialty: undefined }
           : {}),
+        ...(input.photoUrl !== undefined
+          ? input.photoUrl
+            ? { photoUrl: input.photoUrl }
+            : { photoUrl: undefined }
+          : {}),
         updatedAt: nowIso,
       };
       return ok({
@@ -68,17 +73,21 @@ export async function PATCH(req: NextRequest) {
     if (input.specialty !== undefined) {
       firestoreUpdates.specialty = input.specialty ? input.specialty : FieldValue.delete();
     }
+    if (input.photoUrl !== undefined) {
+      firestoreUpdates.photoUrl = input.photoUrl ? input.photoUrl : FieldValue.delete();
+    }
 
     const db = getAdminDb();
     await db.runTransaction(async (tx) => {
       tx.update(memberRef, firestoreUpdates);
-      if (input.displayName !== undefined) {
+      if (input.displayName !== undefined || input.photoUrl !== undefined) {
         const userRef = db.collection("users").doc(ctx.uid);
         tx.set(
           userRef,
           {
             uid: ctx.uid,
-            displayName: input.displayName,
+            ...(input.displayName !== undefined ? { displayName: input.displayName } : {}),
+            ...(input.photoUrl !== undefined ? { photoURL: input.photoUrl ?? null } : {}),
             updatedAt: nowIso,
           },
           { merge: true },
@@ -92,6 +101,7 @@ export async function PATCH(req: NextRequest) {
         before: {
           displayName: existing.displayName,
           specialty: existing.specialty ?? null,
+          hasPhoto: Boolean(existing.photoUrl),
         },
         after: {
           displayName: input.displayName ?? existing.displayName,
@@ -99,6 +109,10 @@ export async function PATCH(req: NextRequest) {
             input.specialty !== undefined
               ? input.specialty || null
               : (existing.specialty ?? null),
+          hasPhoto:
+            input.photoUrl !== undefined
+              ? Boolean(input.photoUrl)
+              : Boolean(existing.photoUrl),
         },
         orgId: ctx.orgId,
         transaction: tx,
@@ -121,6 +135,10 @@ export async function PATCH(req: NextRequest) {
     if (input.specialty !== undefined) {
       if (input.specialty) nextMember.specialty = input.specialty;
       else delete nextMember.specialty;
+    }
+    if (input.photoUrl !== undefined) {
+      if (input.photoUrl) nextMember.photoUrl = input.photoUrl;
+      else delete nextMember.photoUrl;
     }
 
     return ok({

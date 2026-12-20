@@ -20,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       userEmail={ctx.email}
       userDisplayName={ctx.member.displayName}
       userRole={ctx.member.role}
+      userPhotoUrl={ctx.member.photoUrl}
       authEnabled={isAuthEnabled()}
       canAccessFinance={canAccessRecord(ctx.member, "invoices", "read")}
       canAccessTeam={ctx.member.isActive}

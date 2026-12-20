@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Briefcase,
+  Camera,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -11,6 +13,7 @@ import {
   LogOut,
   Mail,
   ShieldCheck,
+  Trash2,
   UserCheck,
 } from "lucide-react";
 import {
@@ -73,6 +76,46 @@ function ProfilePasswordField({
   );
 }
 
+function renderCroppedAvatar(
+  src: string,
+  zoom: number,
+  offsetX: number,
+  offsetY: number,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onerror = () => reject(new Error("Invalid image file."));
+    img.onload = () => {
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Canvas not available."));
+
+      const baseScale = Math.max(size / img.width, size / img.height);
+      const scale = baseScale * zoom;
+      const drawW = img.width * scale;
+      const drawH = img.height * scale;
+      const dx = (size - drawW) / 2 + (offsetX / 100) * ((drawW - size) / 2);
+      const dy = (size - drawH) / 2 + (offsetY / 100) * ((drawH - size) / 2);
+
+      ctx.fillStyle = "#132238";
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, dx, dy, drawW, drawH);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.src = src;
+  });
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0]![0]}${parts[1]![0]}`.toUpperCase();
+  return (name || "TC").slice(0, 2).toUpperCase();
+}
+
 export function ProfileClient({
   initialMember,
   email,
@@ -85,10 +128,17 @@ export function ProfileClient({
   authEnabled: boolean;
 }) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [member, setMember] = useState<MemberDoc>(initialMember);
   const [displayName, setDisplayName] = useState(initialMember.displayName);
   const [specialty, setSpecialty] = useState(initialMember.specialty ?? "");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [cropZoom, setCropZoom] = useState(1);
+  const [cropOffsetX, setCropOffsetX] = useState(0);
+  const [cropOffsetY, setCropOffsetY] = useState(0);
+  const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
   const [profileNotice, setProfileNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(
     null,
   );
@@ -102,6 +152,98 @@ export function ProfileClient({
   const [securityNotice, setSecurityNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(
     null,
   );
+
+  async function handlePhotoSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setProfileNotice({ kind: "err", text: "Please choose a PNG, JPEG, or WebP image." });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileNotice({ kind: "err", text: "Image must be 5 MB or smaller." });
+      return;
+    }
+    setProfileNotice(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropSrc(String(reader.result));
+      setCropZoom(1);
+      setCropOffsetX(0);
+      setCropOffsetY(0);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function openAdjustExisting() {
+    if (!member.photoUrl) return;
+    setCropSrc(member.photoUrl);
+    setCropZoom(1);
+    setCropOffsetX(0);
+    setCropOffsetY(0);
+  }
+
+  async function handleSaveCroppedPhoto() {
+    if (!cropSrc) return;
+    setProfileNotice(null);
+    setSavingPhoto(true);
+    try {
+      const dataUrl = await renderCroppedAvatar(cropSrc, cropZoom, cropOffsetX, cropOffsetY);
+      const res = await fetch("/api/v1/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoUrl: dataUrl }),
+      });
+      const json = (await res.json()) as {
+        data?: { member: MemberDoc };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message || "Failed to update profile picture.");
+      }
+      setMember(json.data.member);
+      setCropSrc(null);
+      setProfileNotice({ kind: "ok", text: "Profile picture updated." });
+      router.refresh();
+    } catch (err) {
+      setProfileNotice({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to update profile picture.",
+      });
+    } finally {
+      setSavingPhoto(false);
+    }
+  }
+
+  async function handleRemovePhoto() {
+    setProfileNotice(null);
+    setSavingPhoto(true);
+    try {
+      const res = await fetch("/api/v1/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoUrl: null }),
+      });
+      const json = (await res.json()) as {
+        data?: { member: MemberDoc };
+        error?: { message?: string };
+      };
+      if (!res.ok || !json.data) {
+        throw new Error(json.error?.message || "Failed to remove profile picture.");
+      }
+      setMember(json.data.member);
+      setProfileNotice({ kind: "ok", text: "Profile picture removed." });
+      router.refresh();
+    } catch (err) {
+      setProfileNotice({
+        kind: "err",
+        text: err instanceof Error ? err.message : "Failed to remove profile picture.",
+      });
+    } finally {
+      setSavingPhoto(false);
+    }
+  }
 
   async function handleProfileSave(e: FormEvent) {
     e.preventDefault();
@@ -272,6 +414,202 @@ export function ProfileClient({
                 Profile Information
               </h2>
             </div>
+
+            {/* Profile Picture Controls */}
+            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60 p-4">
+              {member.photoUrl ? (
+                <Image
+                  src={member.photoUrl}
+                  alt={member.displayName}
+                  width={64}
+                  height={64}
+                  unoptimized
+                  className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-2 ring-white shadow-xs"
+                />
+              ) : (
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--tcu-navy)] text-base font-bold text-white shadow-xs">
+                  {getInitials(member.displayName)}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  Profile Picture
+                </div>
+                <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                  PNG, JPEG, or WebP up to 5 MB. Automatically cropped to a clean square.
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handlePhotoSelected}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingPhoto}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tcu-navy)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    {savingPhoto
+                      ? "Saving..."
+                      : member.photoUrl
+                        ? "Change Photo"
+                        : "Add Photo"}
+                  </button>
+                  {member.photoUrl ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={savingPhoto}
+                        onClick={openAdjustExisting}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+                      >
+                        Adjust / Resize
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingPhoto}
+                        onClick={handleRemovePhoto}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+
+            {cropSrc ? (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+                <div className="animate-tcu-in w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-xl">
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Adjust Profile Picture
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                    Drag the image or use the sliders to zoom and center your photo.
+                  </p>
+
+                  <div
+                    className="relative mx-auto mt-4 h-56 w-56 cursor-grab overflow-hidden rounded-2xl border-2 border-[var(--tcu-blue)] bg-[#132238] select-none active:cursor-grabbing"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      dragRef.current = {
+                        x: e.clientX,
+                        y: e.clientY,
+                        ox: cropOffsetX,
+                        oy: cropOffsetY,
+                      };
+                    }}
+                    onPointerMove={(e) => {
+                      if (!dragRef.current) return;
+                      const dx = e.clientX - dragRef.current.x;
+                      const dy = e.clientY - dragRef.current.y;
+                      setCropOffsetX(Math.max(-100, Math.min(100, dragRef.current.ox + dx)));
+                      setCropOffsetY(Math.max(-100, Math.min(100, dragRef.current.oy + dy)));
+                    }}
+                    onPointerUp={() => {
+                      dragRef.current = null;
+                    }}
+                  >
+                    <Image
+                      src={cropSrc}
+                      alt="Crop preview"
+                      fill
+                      unoptimized
+                      draggable={false}
+                      className="pointer-events-none object-cover"
+                      style={{
+                        transform: `translate(${(cropOffsetX / 100) * (cropZoom - 1) * 50}%, ${(cropOffsetY / 100) * (cropZoom - 1) * 50}%) scale(${cropZoom})`,
+                        transformOrigin: "center",
+                      }}
+                    />
+                  </div>
+
+                  <div className="mt-4 space-y-2.5 text-xs">
+                    <label className="block">
+                      <div className="mb-1 flex justify-between text-[11px] text-[var(--text-secondary)]">
+                        <span>Zoom</span>
+                        <span className="tabular-nums font-medium">{cropZoom.toFixed(2)}×</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={3}
+                        step={0.05}
+                        value={cropZoom}
+                        onChange={(e) => setCropZoom(Number(e.target.value))}
+                        className="w-full accent-[var(--tcu-navy)]"
+                      />
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] text-[var(--text-secondary)]">
+                          Horizontal
+                        </span>
+                        <input
+                          type="range"
+                          min={-100}
+                          max={100}
+                          value={cropOffsetX}
+                          onChange={(e) => setCropOffsetX(Number(e.target.value))}
+                          className="w-full accent-[var(--tcu-navy)]"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[11px] text-[var(--text-secondary)]">
+                          Vertical
+                        </span>
+                        <input
+                          type="range"
+                          min={-100}
+                          max={100}
+                          value={cropOffsetY}
+                          onChange={(e) => setCropOffsetY(Number(e.target.value))}
+                          className="w-full accent-[var(--tcu-navy)]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCropZoom(1);
+                        setCropOffsetX(0);
+                        setCropOffsetY(0);
+                      }}
+                      className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
+                      Reset
+                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={savingPhoto}
+                        onClick={() => setCropSrc(null)}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-canvas)] disabled:opacity-60"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingPhoto}
+                        onClick={handleSaveCroppedPhoto}
+                        className="rounded-lg bg-[var(--tcu-navy)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+                      >
+                        {savingPhoto ? "Saving…" : "Save Photo"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             {profileNotice && (
               <div
