@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Mail, User } from "lucide-react";
 import {
   GoogleAuthProvider,
@@ -13,7 +12,10 @@ import {
 import { AuthCard } from "@/components/auth/AuthCard";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { getFirebaseClientServices } from "@/lib/firebase-client/client";
-import { exchangeTokenForSession } from "@/lib/firebase-client/session-exchange";
+import {
+  ApprovalRequiredError,
+  exchangeTokenForSession,
+} from "@/lib/firebase-client/session-exchange";
 
 type LoginMode = "signin" | "forgot";
 
@@ -62,7 +64,6 @@ function GoogleMark() {
 }
 
 export function LoginClient() {
-  const router = useRouter();
   const [mode, setMode] = useState<LoginMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,9 +88,15 @@ export function LoginClient() {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       const idToken = await credential.user.getIdToken();
       await exchangeTokenForSession(idToken);
-      router.push("/overview");
-      router.refresh();
+      window.location.assign("/overview");
     } catch (err) {
+      if (err instanceof ApprovalRequiredError) {
+        const params = new URLSearchParams({ reason: "approval_required" });
+        const targetEmail = err.email || email.trim();
+        if (targetEmail) params.set("email", targetEmail);
+        window.location.assign(`/signup?${params.toString()}`);
+        return;
+      }
       setError(formatAuthError(err, "Sign-in failed."));
     } finally {
       setLoading(false);
@@ -106,9 +113,14 @@ export function LoginClient() {
       const credential = await signInWithPopup(auth, provider);
       const idToken = await credential.user.getIdToken();
       await exchangeTokenForSession(idToken);
-      router.push("/overview");
-      router.refresh();
+      window.location.assign("/overview");
     } catch (err) {
+      if (err instanceof ApprovalRequiredError) {
+        const params = new URLSearchParams({ reason: "approval_required" });
+        if (err.email) params.set("email", err.email);
+        window.location.assign(`/signup?${params.toString()}`);
+        return;
+      }
       setError(formatAuthError(err, "Google sign-in failed."));
     } finally {
       setLoading(false);

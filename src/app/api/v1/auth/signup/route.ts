@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { AppError, handleApiError, ok } from "@/lib/api/response";
 import { signupRequestSchema } from "@/lib/validation/schemas";
-import { buildMemberDoc, resolveOpenSignupRole } from "@/server/auth/provision-member";
+import { buildMemberDoc, canBootstrapInitialOwner } from "@/server/auth/provision-member";
 import { getAdminAuth, getAdminDb, getOrgId, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { recordAuditEvent } from "@/server/services/audit";
 import type { InvitationDoc } from "@/types/domain";
@@ -43,9 +43,19 @@ export async function POST(req: NextRequest) {
       await inviteDoc.ref.update({ status: "EXPIRED", updatedAt: new Date().toISOString() });
     }
 
-    const fallbackRole = activeInvite
-      ? activeInvite.role
-      : await resolveOpenSignupRole({ email: input.email, orgId });
+    const allowBootstrap = activeInvite
+      ? false
+      : await canBootstrapInitialOwner({ email: input.email, orgId });
+
+    if (!activeInvite && !allowBootstrap) {
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "An active invitation from an Owner or Admin is required to create an account.",
+      );
+    }
+
+    const fallbackRole = activeInvite ? activeInvite.role : "FOUNDER_DIRECTOR";
 
     const resolvedName = input.displayName || activeInvite?.displayName || input.email;
 

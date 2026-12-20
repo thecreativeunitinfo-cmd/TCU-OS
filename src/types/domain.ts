@@ -560,6 +560,7 @@ export interface MemberDoc {
   role: Role;
   designation?: string;
   phone?: string;
+  photoUrl?: string;
   employmentType?: EmploymentType;
   specialty?: string;
   reportsToUid?: string;
@@ -579,6 +580,7 @@ export interface InvitationDoc {
   role: Role;
   designation?: string;
   phone?: string;
+  photoUrl?: string;
   employmentType?: EmploymentType;
   specialty?: string;
   reportsToUid?: string;
@@ -589,6 +591,25 @@ export interface InvitationDoc {
   expiresAt: string;
   acceptedAt?: string;
   acceptedByUid?: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AccessRequestDoc {
+  id: string;
+  organizationId: string;
+  uid?: string;
+  email: string;
+  displayName: string;
+  phone?: string;
+  designation?: string;
+  requestedRole: Role;
+  employmentType: EmploymentType;
+  note?: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  reviewedByUid?: string;
+  reviewedAt?: string;
   schemaVersion: number;
   createdAt: string;
   updatedAt: string;

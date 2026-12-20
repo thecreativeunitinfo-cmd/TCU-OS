@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Edit3, MailPlus, Network, ShieldCheck, UserPlus } from "lucide-react";
+import { Check, Edit3, MailPlus, Network, ShieldCheck, UserPlus, X } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/data-table/DataTable";
 import { FilterBar } from "@/components/data-table/FilterBar";
 import { DateTimeDisplay } from "@/components/domain/DisplayFormatters";
@@ -16,6 +16,7 @@ import {
   ROLE_ACCESS_SUMMARIES,
   ROLES,
   formatRoleLabel,
+  type AccessRequestDoc,
   type EmploymentType,
   type InvitationDoc,
   type MemberDoc,
@@ -25,6 +26,7 @@ import {
 export function TeamDirectoryClient({
   initialMembers,
   initialInvitations,
+  initialAccessRequests = [],
   canInvite,
   canUpdate = false,
   currentUid,
@@ -33,18 +35,37 @@ export function TeamDirectoryClient({
 }: {
   initialMembers: MemberDoc[];
   initialInvitations: InvitationDoc[];
+  initialAccessRequests?: AccessRequestDoc[];
   canInvite: boolean;
   canUpdate?: boolean;
   currentUid?: string;
-  initialTab?: "members" | "orgchart" | "invitations";
+  initialTab?: "members" | "orgchart" | "invitations" | "requests";
   openInviteByDefault?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"members" | "orgchart" | "invitations">(initialTab);
+  const [activeTab, setActiveTab] = useState<"members" | "orgchart" | "invitations" | "requests">(
+    initialTab,
+  );
+  const [accessRequests, setAccessRequests] = useState<AccessRequestDoc[]>(initialAccessRequests);
+  const [requestBusyId, setRequestBusyId] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const pendingRequestCount = accessRequests.filter((r) => r.status === "PENDING").length;
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
   const [employmentFilter, setEmploymentFilter] = useState<"ALL" | EmploymentType>("ALL");
   const [inviteOpen, setInviteOpen] = useState(openInviteByDefault && canInvite);
+  const [addUserOpen, setAddUserOpen] = useState(false);
+
+  // Direct add-user form state (Owner/Admin creates account immediately)
+  const [newUserEmail, setNewUserEmail] = useState("");
+  const [newUserName, setNewUserName] = useState("");
+  const [newUserPassword, setNewUserPassword] = useState("");
+  const [newUserRole, setNewUserRole] = useState<Role>("EXECUTIVE_MANAGER");
+  const [newUserEmployment, setNewUserEmployment] = useState<EmploymentType>("IN_HOUSE");
+  const [newUserDesignation, setNewUserDesignation] = useState("");
+  const [newUserPhone, setNewUserPhone] = useState("");
+  const [addUserSubmitting, setAddUserSubmitting] = useState(false);
+  const [addUserError, setAddUserError] = useState<string | null>(null);
 
   // Invite form state
   const [email, setEmail] = useState("");
@@ -193,6 +214,72 @@ export function TeamDirectoryClient({
     }
   }
 
+  async function handleAddUserSubmit(e: FormEvent) {
+    e.preventDefault();
+    setAddUserSubmitting(true);
+    setAddUserError(null);
+    try {
+      const res = await fetch("/api/v1/people/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: newUserEmail.trim(),
+          displayName: newUserName.trim(),
+          password: newUserPassword,
+          role: newUserRole,
+          employmentType: newUserEmployment,
+          ...(newUserDesignation.trim() ? { designation: newUserDesignation.trim() } : {}),
+          ...(newUserPhone.trim() ? { phone: newUserPhone.trim() } : {}),
+        }),
+      });
+      if (!res.ok) {
+        const payload = (await res.json()) as { error?: { message?: string } };
+        throw new Error(payload.error?.message || "Failed to add user.");
+      }
+      setAddUserOpen(false);
+      setNewUserEmail("");
+      setNewUserName("");
+      setNewUserPassword("");
+      setNewUserDesignation("");
+      setNewUserPhone("");
+      setNewUserRole("EXECUTIVE_MANAGER");
+      setNewUserEmployment("IN_HOUSE");
+      router.refresh();
+    } catch (err) {
+      setAddUserError(err instanceof Error ? err.message : "Failed to add user.");
+    } finally {
+      setAddUserSubmitting(false);
+    }
+  }
+
+  async function handleRequestDecision(requestId: string, decision: "APPROVE" | "REJECT") {
+    setRequestBusyId(requestId);
+    setRequestError(null);
+    try {
+      const res = await fetch(`/api/v1/people/access-requests/${requestId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision }),
+      });
+      const payload = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        throw new Error(payload.error?.message || "Failed to process access request.");
+      }
+      setAccessRequests((prev) =>
+        prev.map((r) =>
+          r.id === requestId
+            ? { ...r, status: decision === "APPROVE" ? "APPROVED" : "REJECTED" }
+            : r,
+        ),
+      );
+      router.refresh();
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : "Failed to process request.");
+    } finally {
+      setRequestBusyId(null);
+    }
+  }
+
   const memberColumns: ColumnDef<MemberDoc>[] = [
     {
       key: "displayName",
@@ -317,14 +404,27 @@ export function TeamDirectoryClient({
         description="Manage TCU team memberships, RBAC roles, and workspace access permissions."
         actions={
           canInvite ? (
-            <button
-              type="button"
-              onClick={() => setInviteOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tcu-navy)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--tcu-navy-hover)]"
-            >
-              <UserPlus className="h-3.5 w-3.5 text-[var(--tcu-lime)]" />
-              Invite Member
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAddUserError(null);
+                  setAddUserOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tcu-navy)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--tcu-navy-hover)]"
+              >
+                <UserPlus className="h-3.5 w-3.5 text-[var(--tcu-lime)]" />
+                Add User
+              </button>
+              <button
+                type="button"
+                onClick={() => setInviteOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+              >
+                <MailPlus className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+                Invite by Email
+              </button>
+            </div>
           ) : null
         }
       />
@@ -354,20 +454,39 @@ export function TeamDirectoryClient({
           Org Chart
         </button>
         {canInvite ? (
-          <button
-            type="button"
-            onClick={() => setActiveTab("invitations")}
-            className={`border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${
-              activeTab === "invitations"
-                ? "border-[var(--tcu-blue)] text-[var(--tcu-navy)]"
+          <>
+            <button
+              type="button"
+              onClick={() => setActiveTab("requests")}
+              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${
+                activeTab === "requests"
+                  ? "border-[var(--tcu-blue)] text-[var(--tcu-navy)]"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              Access Requests
+              {pendingRequestCount > 0 ? (
+                <span className="inline-flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[var(--tcu-navy)] px-1 text-[10px] font-bold text-white">
+                  {pendingRequestCount}
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("invitations")}
+              className={`border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${
+                activeTab === "invitations"
+                  ? "border-[var(--tcu-blue)] text-[var(--tcu-navy)]"
                 : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
             }`}
           >
-            Invitations ({initialInvitations.length})
-          </button>
+              Invitations ({initialInvitations.length})
+            </button>
+          </>
         ) : null}
       </div>
 
+      {activeTab !== "requests" ? (
       <FilterBar
         searchValue={search}
         onSearchChange={setSearch}
@@ -420,11 +539,91 @@ export function TeamDirectoryClient({
           ))}
         </select>
       </FilterBar>
+      ) : null}
 
       {activeTab === "orgchart" ? (
         <OrgChartView members={filteredMembers} currentUid={currentUid} />
       ) : activeTab === "members" ? (
         <DataTable rows={filteredMembers} columns={memberColumns} rowKey={(m) => m.uid} />
+      ) : activeTab === "requests" ? (
+        <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
+          {requestError ? (
+            <div className="border-b border-rose-200 bg-rose-50 px-5 py-2.5 text-xs font-medium text-rose-700">
+              {requestError}
+            </div>
+          ) : null}
+          {accessRequests.length === 0 ? (
+            <div className="px-6 py-12 text-center text-sm text-[var(--text-muted)]">
+              No access requests yet. Unapproved users who try to sign in are redirected to{" "}
+              <span className="font-mono text-xs">/signup</span> to submit their details here.
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--border-subtle)]">
+              {accessRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-[var(--text-primary)]">
+                        {req.displayName}
+                      </span>
+                      <span
+                        className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          req.status === "PENDING"
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : req.status === "APPROVED"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              : "border-rose-200 bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {req.status}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+                      <span>{req.email}</span>
+                      {req.phone ? <span className="tabular-nums">{req.phone}</span> : null}
+                      <span>{req.designation || formatRoleLabel(req.requestedRole)}</span>
+                      <span className="text-[var(--text-muted)]">
+                        {req.employmentType === "IN_HOUSE"
+                          ? "In-House"
+                          : req.employmentType === "INTERN"
+                            ? "Intern"
+                            : "Freelance"}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                      Requested <DateTimeDisplay value={req.createdAt} />
+                    </div>
+                  </div>
+                  {req.status === "PENDING" ? (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={requestBusyId === req.id}
+                        onClick={() => handleRequestDecision(req.id, "APPROVE")}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[var(--tcu-navy)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={requestBusyId === req.id}
+                        onClick={() => handleRequestDecision(req.id, "REJECT")}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        Reject
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       ) : (
         <DataTable
           rows={filteredInvitations}
@@ -766,6 +965,148 @@ export function TeamDirectoryClient({
               className="rounded-lg bg-[var(--tcu-navy)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
             >
               {editSubmitting ? "Saving..." : "Save Access"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog
+        open={addUserOpen}
+        title="Add User (Immediate Access)"
+        description="Create a team account directly with a temporary password. Without Admin permission, nobody else can sign in."
+        onClose={() => setAddUserOpen(false)}
+      >
+        <form onSubmit={handleAddUserSubmit} className="space-y-4">
+          {addUserError ? (
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+              {addUserError}
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Full Name
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={newUserName}
+                onChange={(e) => setNewUserName(e.target.value)}
+                placeholder="Jane Doe"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Email Address
+              </label>
+              <input
+                type="email"
+                required
+                value={newUserEmail}
+                onChange={(e) => setNewUserEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-primary)]">
+              Temporary Password
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              value={newUserPassword}
+              onChange={(e) => setNewUserPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+            />
+            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+              Share this with the user so they can log in and change it in My Profile.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Role
+              </label>
+              <select
+                value={newUserRole}
+                onChange={(e) => setNewUserRole(e.target.value as Role)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              >
+                {PRIMARY_TCU_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {formatRoleLabel(r)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Employment Type
+              </label>
+              <select
+                value={newUserEmployment}
+                onChange={(e) => setNewUserEmployment(e.target.value as EmploymentType)}
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              >
+                {EMPLOYMENT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t === "IN_HOUSE" ? "In-House" : t === "INTERN" ? "Intern" : "Freelance"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Designation (optional)
+              </label>
+              <input
+                type="text"
+                value={newUserDesignation}
+                onChange={(e) => setNewUserDesignation(e.target.value)}
+                placeholder="e.g. Senior Graphic Designer"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Phone (optional)
+              </label>
+              <input
+                type="tel"
+                value={newUserPhone}
+                onChange={(e) => setNewUserPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+            <button
+              type="button"
+              onClick={() => setAddUserOpen(false)}
+              className="rounded-lg border border-[var(--border-strong)] bg-white px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={addUserSubmitting}
+              className="rounded-lg bg-[var(--tcu-navy)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+            >
+              {addUserSubmitting ? "Creating..." : "Create User"}
             </button>
           </div>
         </form>

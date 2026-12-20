@@ -6,21 +6,26 @@ import {
   type Role,
 } from "@/types/domain";
 
-/** Resolves the workspace role for a self-registered member when no invitation exists. */
-export async function resolveOpenSignupRole(params: {
-  email: string;
-  orgId: string;
-}): Promise<Role> {
+/** Returns true only for the configured bootstrap owner email. */
+export function isBootstrapOwnerEmail(email: string): boolean {
   const seedOwnerEmail = process.env.SEED_OWNER_EMAIL?.trim().toLowerCase();
-  if (seedOwnerEmail && params.email.toLowerCase() === seedOwnerEmail) {
-    return "FOUNDER_DIRECTOR";
-  }
-
-  const existingMembers = await orgCollection("members", params.orgId).limit(1).get();
-  return existingMembers.empty ? "FOUNDER_DIRECTOR" : "UI_UX_GRAPHIC_DESIGNER";
+  return Boolean(seedOwnerEmail && email.trim().toLowerCase() === seedOwnerEmail);
 }
 
-/** Builds a normalized MemberDoc from an active invitation or open sign-up fallback role. */
+/**
+ * Returns true if the org has zero members and this email is allowed to bootstrap
+ * the initial Owner/Founder account.
+ */
+export async function canBootstrapInitialOwner(params: {
+  email: string;
+  orgId: string;
+}): Promise<boolean> {
+  if (!isBootstrapOwnerEmail(params.email)) return false;
+  const existingMembers = await orgCollection("members", params.orgId).limit(1).get();
+  return existingMembers.empty;
+}
+
+/** Builds a normalized MemberDoc from an active Admin invitation or bootstrap owner role. */
 export function buildMemberDoc(params: {
   uid: string;
   orgId: string;

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { AppError, handleApiError, ok } from "@/lib/api/response";
 import { SESSION_COOKIE_NAME } from "@/server/auth/session";
-import { buildMemberDoc, resolveOpenSignupRole } from "@/server/auth/provision-member";
+import { buildMemberDoc, canBootstrapInitialOwner } from "@/server/auth/provision-member";
 import { getAdminAuth, getAdminDb, getOrgId, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import { recordAuditEvent } from "@/server/services/audit";
 import type { InvitationDoc, MemberDoc } from "@/types/domain";
@@ -25,7 +25,7 @@ export async function POST() {
     const db = getAdminDb();
     const memberRef = orgSubDoc("members", decoded.uid, orgId);
     const userRef = db.collection("users").doc(decoded.uid);
-    const fallbackRole = await resolveOpenSignupRole({ email, orgId });
+    const allowBootstrap = await canBootstrapInitialOwner({ email, orgId });
 
     const member = await db.runTransaction(async (tx) => {
       const existingMember = await tx.get(memberRef);
@@ -51,6 +51,16 @@ export async function POST() {
       if (inviteDoc && rawInvite && !activeInvite) {
         tx.update(inviteDoc.ref, { status: "EXPIRED", updatedAt: new Date().toISOString() });
       }
+
+      if (!activeInvite && !allowBootstrap) {
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "Access denied. An Owner or Admin must add or invite your email before you can access TCU-OS.",
+        );
+      }
+
+      const fallbackRole = activeInvite ? activeInvite.role : "FOUNDER_DIRECTOR";
 
       const nowIso = new Date().toISOString();
       const newMember = buildMemberDoc({

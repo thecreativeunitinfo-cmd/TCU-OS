@@ -4,7 +4,7 @@ import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { canAccessRecord } from "@/server/permissions/rbac";
-import type { InvitationDoc, MemberDoc } from "@/types/domain";
+import type { AccessRequestDoc, InvitationDoc, MemberDoc } from "@/types/domain";
 
 const TeamDirectoryClient = nextDynamic(
   () => import("@/features/team/components/TeamDirectoryClient").then((m) => m.TeamDirectoryClient),
@@ -23,16 +23,24 @@ export default async function TeamPage({
   const sp = await searchParams;
   const openInviteByDefault = sp.invite === "1";
   const initialTab =
-    sp.tab === "orgchart" || !canReadAdminList ? "orgchart" : "members";
+    sp.tab === "requests" && canInvite
+      ? "requests"
+      : sp.tab === "orgchart" || !canReadAdminList
+        ? "orgchart"
+        : "members";
 
   let members: MemberDoc[] = [ctx.member];
   let invitations: InvitationDoc[] = [];
+  let accessRequests: AccessRequestDoc[] = [];
 
   try {
-    const [memberSnap, inviteSnap] = await Promise.all([
+    const [memberSnap, inviteSnap, requestSnap] = await Promise.all([
       orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get(),
       canInvite
         ? orgCollection("invitations", ctx.orgId).orderBy("createdAt", "desc").get()
+        : Promise.resolve(null),
+      canInvite
+        ? orgCollection("accessRequests", ctx.orgId).orderBy("createdAt", "desc").get()
         : Promise.resolve(null),
     ]);
     if (!memberSnap.empty) {
@@ -40,6 +48,9 @@ export default async function TeamPage({
     }
     if (inviteSnap && !inviteSnap.empty) {
       invitations = inviteSnap.docs.map((d) => d.data() as InvitationDoc);
+    }
+    if (requestSnap && !requestSnap.empty) {
+      accessRequests = requestSnap.docs.map((d) => d.data() as AccessRequestDoc);
     }
   } catch (err) {
     if (!isAuthTemporarilyDisabled()) {
@@ -51,6 +62,7 @@ export default async function TeamPage({
     <TeamDirectoryClient
       initialMembers={members}
       initialInvitations={invitations}
+      initialAccessRequests={accessRequests}
       canInvite={canInvite}
       canUpdate={canUpdate}
       currentUid={ctx.uid}
