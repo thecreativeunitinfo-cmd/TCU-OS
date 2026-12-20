@@ -16,6 +16,7 @@ import {
   Send,
   Users,
 } from "lucide-react";
+import { DashboardGreeting } from "@/components/domain/DashboardGreeting";
 import { CurrencyDisplay, DateTimeDisplay } from "@/components/domain/DisplayFormatters";
 import { BrandAvatar, KpiCard } from "@/components/domain/KpiCard";
 import { StatusBadge } from "@/components/domain/StatusBadge";
@@ -63,13 +64,6 @@ const PIPELINE_STAGES: Array<{
   { key: "READY_TO_PUBLISH", label: "Ready to Publish", barClass: "bg-[#132238]" },
   { key: "PUBLISHED", label: "Published", barClass: "bg-[#4D7C6F]" },
 ];
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
 
 async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
   let brands: BrandDoc[] = [];
@@ -712,7 +706,7 @@ export default async function OverviewPage() {
   return (
     <div>
       <PageHeader
-        title={`${getGreeting()}, ${firstName}`}
+        title={<DashboardGreeting firstName={firstName} />}
         description="Your daily studio overview — clients, deliverables, shoots, priorities, and team directory."
         actions={
           <div className="flex flex-wrap items-center gap-2">
