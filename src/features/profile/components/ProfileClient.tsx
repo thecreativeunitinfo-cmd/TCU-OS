@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Briefcase,
@@ -76,6 +76,26 @@ function ProfilePasswordField({
   );
 }
 
+function drawAvatarFrame(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  size: number,
+  zoom: number,
+  offsetX: number,
+  offsetY: number,
+) {
+  const baseScale = Math.max(size / img.width, size / img.height);
+  const scale = baseScale * zoom;
+  const drawW = img.width * scale;
+  const drawH = img.height * scale;
+  const dx = (size - drawW) / 2 + (offsetX / 100) * ((drawW - size) / 2);
+  const dy = (size - drawH) / 2 + (offsetY / 100) * ((drawH - size) / 2);
+
+  ctx.fillStyle = "#132238";
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+}
+
 function renderCroppedAvatar(
   src: string,
   zoom: number,
@@ -93,17 +113,7 @@ function renderCroppedAvatar(
       canvas.height = size;
       const ctx = canvas.getContext("2d");
       if (!ctx) return reject(new Error("Canvas not available."));
-
-      const baseScale = Math.max(size / img.width, size / img.height);
-      const scale = baseScale * zoom;
-      const drawW = img.width * scale;
-      const drawH = img.height * scale;
-      const dx = (size - drawW) / 2 + (offsetX / 100) * ((drawW - size) / 2);
-      const dy = (size - drawH) / 2 + (offsetY / 100) * ((drawH - size) / 2);
-
-      ctx.fillStyle = "#132238";
-      ctx.fillRect(0, 0, size, size);
-      ctx.drawImage(img, dx, dy, drawW, drawH);
+      drawAvatarFrame(ctx, img, size, zoom, offsetX, offsetY);
       resolve(canvas.toDataURL("image/jpeg", 0.85));
     };
     img.src = src;
@@ -139,6 +149,36 @@ export function ProfileClient({
   const [cropOffsetX, setCropOffsetX] = useState(0);
   const [cropOffsetY, setCropOffsetY] = useState(0);
   const dragRef = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cropImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (!cropSrc) {
+      cropImgRef.current = null;
+      return;
+    }
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      cropImgRef.current = img;
+      const canvas = previewCanvasRef.current;
+      const ctx = canvas?.getContext("2d");
+      if (canvas && ctx) {
+        drawAvatarFrame(ctx, img, canvas.width, cropZoom, cropOffsetX, cropOffsetY);
+      }
+    };
+    img.src = cropSrc;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cropSrc]);
+
+  useEffect(() => {
+    const img = cropImgRef.current;
+    const canvas = previewCanvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (img && canvas && ctx) {
+      drawAvatarFrame(ctx, img, canvas.width, cropZoom, cropOffsetX, cropOffsetY);
+    }
+  }, [cropZoom, cropOffsetX, cropOffsetY]);
   const [profileNotice, setProfileNotice] = useState<{ kind: "ok" | "err"; text: string } | null>(
     null,
   );
@@ -485,7 +525,12 @@ export function ProfileClient({
             </div>
 
             {cropSrc ? (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+              <div
+                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs"
+                onClick={(e) => {
+                  if (e.target === e.currentTarget && !savingPhoto) setCropSrc(null);
+                }}
+              >
                 <div className="animate-tcu-in w-full max-w-sm rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-xl">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                     Adjust Profile Picture
@@ -495,7 +540,7 @@ export function ProfileClient({
                   </p>
 
                   <div
-                    className="relative mx-auto mt-4 h-56 w-56 cursor-grab overflow-hidden rounded-2xl border-2 border-[var(--tcu-blue)] bg-[#132238] select-none active:cursor-grabbing"
+                    className="relative mx-auto mt-4 h-56 w-56 cursor-grab touch-none overflow-hidden rounded-2xl border-2 border-[var(--tcu-blue)] bg-[#132238] select-none active:cursor-grabbing"
                     onPointerDown={(e) => {
                       e.currentTarget.setPointerCapture(e.pointerId);
                       dragRef.current = {
@@ -509,24 +554,24 @@ export function ProfileClient({
                       if (!dragRef.current) return;
                       const dx = e.clientX - dragRef.current.x;
                       const dy = e.clientY - dragRef.current.y;
-                      setCropOffsetX(Math.max(-100, Math.min(100, dragRef.current.ox + dx)));
-                      setCropOffsetY(Math.max(-100, Math.min(100, dragRef.current.oy + dy)));
+                      setCropOffsetX(Math.max(-100, Math.min(100, Math.round(dragRef.current.ox + dx))));
+                      setCropOffsetY(Math.max(-100, Math.min(100, Math.round(dragRef.current.oy + dy))));
                     }}
-                    onPointerUp={() => {
+                    onPointerUp={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                      }
+                      dragRef.current = null;
+                    }}
+                    onPointerCancel={() => {
                       dragRef.current = null;
                     }}
                   >
-                    <Image
-                      src={cropSrc}
-                      alt="Crop preview"
-                      fill
-                      unoptimized
-                      draggable={false}
-                      className="pointer-events-none object-cover"
-                      style={{
-                        transform: `translate(${(cropOffsetX / 100) * (cropZoom - 1) * 50}%, ${(cropOffsetY / 100) * (cropZoom - 1) * 50}%) scale(${cropZoom})`,
-                        transformOrigin: "center",
-                      }}
+                    <canvas
+                      ref={previewCanvasRef}
+                      width={256}
+                      height={256}
+                      className="h-full w-full"
                     />
                   </div>
 
