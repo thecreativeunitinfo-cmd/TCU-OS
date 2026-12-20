@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Mail, User } from "lucide-react";
 import {
   GoogleAuthProvider,
@@ -62,7 +61,6 @@ function GoogleMark() {
 }
 
 export function LoginClient() {
-  const router = useRouter();
   const [mode, setMode] = useState<LoginMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -87,8 +85,7 @@ export function LoginClient() {
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       const idToken = await credential.user.getIdToken();
       await exchangeTokenForSession(idToken);
-      router.push("/overview");
-      router.refresh();
+      window.location.assign("/overview");
     } catch (err) {
       setError(formatAuthError(err, "Sign-in failed."));
     } finally {
@@ -106,8 +103,7 @@ export function LoginClient() {
       const credential = await signInWithPopup(auth, provider);
       const idToken = await credential.user.getIdToken();
       await exchangeTokenForSession(idToken);
-      router.push("/overview");
-      router.refresh();
+      window.location.assign("/overview");
     } catch (err) {
       setError(formatAuthError(err, "Google sign-in failed."));
     } finally {

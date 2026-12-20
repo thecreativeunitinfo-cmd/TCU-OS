@@ -34,6 +34,7 @@ export function AuthCard({
         src="/brand/auth-backdrop.jpg"
         alt=""
         fill
+        sizes="100vw"
         priority
         aria-hidden="true"
         className="scale-105 object-cover opacity-55 blur-[2px]"
@@ -94,6 +95,7 @@ export function AuthCard({
             src="/brand/auth-backdrop.jpg"
             alt="The Creative Unit studio production optics"
             fill
+            sizes="(min-width: 768px) 55vw, 0px"
             priority
             className="object-cover object-center opacity-80"
           />
