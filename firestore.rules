@@ -74,9 +74,26 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      // Invitations: strictly server-only.
+      // Invitations & access requests: strictly server-only.
       match /invitations/{invitationId} {
         allow read, write: if false;
+      }
+
+      match /accessRequests/{requestId} {
+        allow read, write: if false;
+      }
+
+      // Connect team messages: active members can subscribe in real time to
+      // public channels or their own 1-on-1 DMs; writes remain server-only.
+      match /messages/{messageId} {
+        allow read: if isActiveMember(orgId) && (
+          resource.data.channelType == 'CHANNEL' ||
+          (resource.data.channelType == 'DM' &&
+           resource.data.channelId is string &&
+           (resource.data.channelId.matches('^dm:' + request.auth.uid + '__[^/]+$') ||
+            resource.data.channelId.matches('^dm:[^/]+__' + request.auth.uid + '$')))
+        );
+        allow write: if false;
       }
 
       // Brands & brand contacts: scoped by org-wide role or assignedBrandIds; writes server-only.

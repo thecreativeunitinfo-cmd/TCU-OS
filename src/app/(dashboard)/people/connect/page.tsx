@@ -39,6 +39,7 @@ export default async function ConnectPage({
 
   return (
     <ConnectWorkspaceClient
+      orgId={ctx.orgId}
       currentUid={ctx.uid}
       members={members}
       initialDmUid={initialDmUid}

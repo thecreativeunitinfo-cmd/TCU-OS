@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/AppShell";
+import { RealtimeSync } from "@/components/realtime/RealtimeSync";
 import { isAuthEnabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { canAccessRecord } from "@/server/permissions/rbac";
@@ -25,6 +26,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       canAccessFinance={canAccessRecord(ctx.member, "invoices", "read")}
       canAccessTeam={ctx.member.isActive}
     >
+      <RealtimeSync orgId={ctx.orgId} uid={ctx.uid} />
       {children}
     </AppShell>
   );

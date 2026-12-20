@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { Hash, Send } from "lucide-react";
 import { DateTimeDisplay } from "@/components/domain/DisplayFormatters";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { getFirebaseClientDb, getFirebaseClientServices } from "@/lib/firebase-client/client";
 import {
   DEFAULT_TEAM_CHANNELS,
   buildDmChannelId,
@@ -18,10 +21,12 @@ function getInitials(name: string): string {
 }
 
 export function ConnectWorkspaceClient({
+  orgId,
   currentUid,
   members,
   initialDmUid,
 }: {
+  orgId: string;
   currentUid: string;
   members: MemberDoc[];
   initialDmUid?: string;
@@ -33,6 +38,7 @@ export function ConnectWorkspaceClient({
   );
   const [messages, setMessages] = useState<TeamMessageDoc[]>([]);
   const [loadingMsgs, setLoadingMsgs] = useState(false);
+  const [connectionMode, setConnectionMode] = useState<"realtime" | "polling">("polling");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +64,18 @@ export function ConnectWorkspaceClient({
 
   useEffect(() => {
     let cancelled = false;
-    async function loadMessages(showSpinner: boolean) {
+    let pollInterval: ReturnType<typeof setInterval> | null = null;
+    let unsubscribeSnapshot: (() => void) | null = null;
+    let unsubscribeAuth: (() => void) | null = null;
+
+    const stopPolling = () => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+    };
+
+    async function loadViaHttp(showSpinner: boolean) {
       if (showSpinner) setLoadingMsgs(true);
       try {
         const res = await fetch(
@@ -76,16 +93,63 @@ export function ConnectWorkspaceClient({
       }
     }
 
-    void loadMessages(true);
-    const interval = setInterval(() => {
-      void loadMessages(false);
-    }, 5000);
+    function startPollingFallback() {
+      if (cancelled || pollInterval) return;
+      setConnectionMode("polling");
+      void loadViaHttp(true);
+      pollInterval = setInterval(() => {
+        void loadViaHttp(false);
+      }, 4000);
+    }
+
+    // Wait for Firebase Auth restoration (survives hard F5 refreshes) before subscribing
+    try {
+      const { auth } = getFirebaseClientServices();
+      unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        if (cancelled) return;
+        if (!user) {
+          startPollingFallback();
+          return;
+        }
+        stopPolling();
+        setLoadingMsgs(true);
+        const db = getFirebaseClientDb();
+        const q = query(
+          collection(db, "organizations", orgId, "messages"),
+          where("channelId", "==", channelId),
+        );
+        unsubscribeSnapshot = onSnapshot(
+          q,
+          (snapshot) => {
+            if (cancelled) return;
+            const liveMsgs = snapshot.docs
+              .map((doc) => ({ id: doc.id, ...(doc.data() as Omit<TeamMessageDoc, "id">) }))
+              .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+            setMessages(liveMsgs);
+            setConnectionMode("realtime");
+            setLoadingMsgs(false);
+          },
+          () => {
+            // Fall back cleanly to HTTP polling if rules/network reject the snapshot listener
+            startPollingFallback();
+          },
+        );
+      });
+    } catch {
+      startPollingFallback();
+    }
 
     return () => {
       cancelled = true;
-      clearInterval(interval);
+      if (unsubscribeAuth) unsubscribeAuth();
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      stopPolling();
     };
-  }, [channelId]);
+  }, [orgId, channelId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -110,7 +174,10 @@ export function ConnectWorkspaceClient({
       if (!res.ok || !json.data) {
         throw new Error(json.error?.message || "Could not send message.");
       }
-      setMessages((prev) => [...prev, json.data!]);
+      const created = json.data;
+      setMessages((prev) =>
+        prev.some((m) => m.id === created.id) ? prev : [...prev, created],
+      );
       setDraft("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send message.");
@@ -123,7 +190,7 @@ export function ConnectWorkspaceClient({
     <div className="space-y-4">
       <PageHeader
         title="Connect"
-        description="Internal team channels and 1-on-1 direct messages with automated in-app alerts."
+        description="Real-time team channels and 1-on-1 direct messages with automated in-app alerts."
       />
 
       {error ? (
@@ -155,7 +222,11 @@ export function ConnectWorkspaceClient({
                       : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                   }`}
                 >
-                  <Hash className={`h-3.5 w-3.5 shrink-0 ${active ? "text-[var(--tcu-lime)]" : "text-[var(--text-muted)]"}`} />
+                  <Hash
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      active ? "text-[var(--tcu-lime)]" : "text-[var(--text-muted)]"
+                    }`}
+                  />
                   <span className="truncate">{ch.name.replace(/^#/, "")}</span>
                 </button>
               );
@@ -211,13 +282,29 @@ export function ConnectWorkspaceClient({
 
         {/* Conversation Pane */}
         <section className="flex min-w-0 flex-col">
-          <div className="border-b border-[var(--border-subtle)] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              {activeChannelMeta.title}
-            </h2>
-            <p className="text-[11px] text-[var(--text-muted)]">
-              {activeChannelMeta.subtitle}
-            </p>
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
+            <div className="min-w-0">
+              <h2 className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                {activeChannelMeta.title}
+              </h2>
+              <p className="truncate text-[11px] text-[var(--text-muted)]">
+                {activeChannelMeta.subtitle}
+              </p>
+            </div>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] font-medium ${
+                connectionMode === "realtime"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)]"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  connectionMode === "realtime" ? "bg-emerald-500 tcu-loader-dot" : "bg-slate-400"
+                }`}
+              />
+              {connectionMode === "realtime" ? "Live" : "Syncing"}
+            </span>
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
