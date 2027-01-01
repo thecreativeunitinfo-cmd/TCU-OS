@@ -1,29 +1,31 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { getFirebaseClientDb, getFirebaseClientServices } from "@/lib/firebase-client/client";
 
-const ORG_LIVE_COLLECTIONS = [
-  "brands",
-  "contentItems",
-  "productionTasks",
-  "shoots",
-  "approvals",
-  "publications",
-  "communications",
-  "members",
-] as const;
+function getCollectionsForPath(pathname: string): string[] {
+  if (pathname.startsWith("/overview")) {
+    return ["brands", "contentItems", "productionTasks", "approvals"];
+  }
+  if (pathname.startsWith("/brands/communications")) return ["communications"];
+  if (pathname.startsWith("/brands")) return ["brands"];
+  if (pathname.startsWith("/content")) return ["contentItems"];
+  if (pathname.startsWith("/tasks")) return ["productionTasks"];
+  if (pathname.startsWith("/production/shoots")) return ["shoots"];
+  if (pathname.startsWith("/production/editing")) return ["contentItems", "productionTasks"];
+  if (pathname.startsWith("/production/approvals")) return ["approvals"];
+  if (pathname.startsWith("/production/publishing")) return ["publications"];
+  if (pathname.startsWith("/people/team")) return ["members", "customRoles"];
+  return [];
+}
 
 /**
- * Keeps all dashboard Server Component views and the sidebar unread
- * notification badge synced in real time via Firestore `onSnapshot`.
- *
- * Waits for `onAuthStateChanged` so listeners attach reliably even after
- * hard page refreshes (F5). Skips each initial snapshot (already hydrated
- * by SSR) and debounces bursts of updates into a single `router.refresh()`.
+ * Keeps the active page and sidebar unread notification badge synced in real
+ * time via Firestore `onSnapshot`, scoped strictly to the collections needed
+ * for the current route (avoiding wasted listeners and refresh storms).
  */
 export function RealtimeSync({
   orgId,
@@ -33,6 +35,7 @@ export function RealtimeSync({
   uid: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -54,8 +57,10 @@ export function RealtimeSync({
         if (!cancelled) {
           router.refresh();
         }
-      }, 650);
+      }, 900);
     };
+
+    const routeCollections = getCollectionsForPath(pathname);
 
     try {
       const { auth } = getFirebaseClientServices();
@@ -65,7 +70,7 @@ export function RealtimeSync({
 
         const db = getFirebaseClientDb();
 
-        // 1. Live notifications -> update sidebar badge instantly + refresh active view
+        // 1. Live notifications -> update sidebar badge instantly
         let notifInitial = true;
         const notifQuery = query(
           collection(db, "organizations", orgId, "notifications"),
@@ -80,7 +85,9 @@ export function RealtimeSync({
                 return;
               }
               window.dispatchEvent(new Event("tcu:notifications-updated"));
-              scheduleRefresh();
+              if (pathname.startsWith("/account/notifications")) {
+                scheduleRefresh();
+              }
             },
             () => {
               // Gracefully ignore permission/offline errors
@@ -88,8 +95,8 @@ export function RealtimeSync({
           ),
         );
 
-        // 2. Live operational collections -> refresh active Server Component view
-        for (const colName of ORG_LIVE_COLLECTIONS) {
+        // 2. Live listeners scoped strictly to the active route
+        for (const colName of routeCollections) {
           let isInitial = true;
           const colRef = collection(db, "organizations", orgId, colName);
           collectionUnsubs.push(
@@ -119,7 +126,7 @@ export function RealtimeSync({
       if (authUnsub) authUnsub();
       cleanupCollections();
     };
-  }, [orgId, uid, router]);
+  }, [orgId, uid, pathname, router]);
 
   return null;
 }

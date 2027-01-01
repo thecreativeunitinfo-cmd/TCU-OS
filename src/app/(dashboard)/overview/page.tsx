@@ -90,29 +90,29 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
       invSnap,
       memberSnap,
     ] = await Promise.all([
-      orgCollection("brands", ctx.orgId).orderBy("name", "asc").get(),
+      orgCollection("brands", ctx.orgId).orderBy("name", "asc").limit(100).get(),
       canAccessRecord(ctx.member, "content", "read")
-        ? orgCollection("contentItems", ctx.orgId).get()
+        ? orgCollection("contentItems", ctx.orgId).limit(200).get()
         : Promise.resolve(null),
       canAccessRecord(ctx.member, "shoots", "read")
-        ? orgCollection("shoots", ctx.orgId).get()
+        ? orgCollection("shoots", ctx.orgId).limit(100).get()
         : Promise.resolve(null),
       canAccessRecord(ctx.member, "tasks", "read")
-        ? orgCollection("productionTasks", ctx.orgId).get()
+        ? orgCollection("productionTasks", ctx.orgId).limit(200).get()
         : Promise.resolve(null),
       canAccessRecord(ctx.member, "approvals", "read")
-        ? orgCollection("approvals", ctx.orgId).get()
+        ? orgCollection("approvals", ctx.orgId).limit(100).get()
         : Promise.resolve(null),
       canAccessRecord(ctx.member, "publishing", "read")
-        ? orgCollection("publications", ctx.orgId).get()
+        ? orgCollection("publications", ctx.orgId).limit(100).get()
         : Promise.resolve(null),
       canAccessRecord(ctx.member, "communications", "read")
-        ? orgCollection("communications", ctx.orgId).get()
+        ? orgCollection("communications", ctx.orgId).limit(100).get()
         : Promise.resolve(null),
       canAccessRecord(ctx.member, "invoices", "read")
-        ? orgCollection("invoices", ctx.orgId).get()
+        ? orgCollection("invoices", ctx.orgId).limit(100).get()
         : Promise.resolve(null),
-      orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get(),
+      orgCollection("members", ctx.orgId).orderBy("displayName", "asc").limit(100).get(),
     ]);
 
     const now = new Date();

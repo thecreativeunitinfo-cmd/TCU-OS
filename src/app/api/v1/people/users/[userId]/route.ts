@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { AppError, handleApiError, ok } from "@/lib/api/response";
 import { updateMemberSchema } from "@/lib/validation/schemas";
-import { requireSession } from "@/server/auth/session";
+import { invalidateSessionCacheByUid, requireSession } from "@/server/auth/session";
 import { getAdminAuth, getAdminDb, orgSubDoc } from "@/server/firebase-admin/admin";
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
@@ -112,6 +112,7 @@ export async function PATCH(
       ).catch(() => {});
     }
 
+    invalidateSessionCacheByUid(userId);
     return ok(updatedMember);
   } catch (err) {
     return handleApiError(err);

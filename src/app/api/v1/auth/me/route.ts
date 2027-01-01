@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { AppError, handleApiError, ok } from "@/lib/api/response";
 import { updateMyProfileSchema } from "@/lib/validation/schemas";
 import { isAuthEnabled } from "@/server/auth/auth-flag";
-import { requireSession } from "@/server/auth/session";
+import { invalidateSessionCacheByUid, requireSession } from "@/server/auth/session";
 import { getAdminAuth, getAdminDb, orgSubDoc } from "@/server/firebase-admin/admin";
 import { getEffectivePermissionSummary } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
@@ -141,6 +141,7 @@ export async function PATCH(req: NextRequest) {
       else delete nextMember.photoUrl;
     }
 
+    invalidateSessionCacheByUid(ctx.uid);
     return ok({
       uid: ctx.uid,
       email: ctx.email,
