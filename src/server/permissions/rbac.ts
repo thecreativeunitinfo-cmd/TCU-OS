@@ -45,6 +45,22 @@ const CRUD_ASSIGNED: Partial<Record<Action, Scope>> = {
  * Deny-by-default: any missing action or "none" scope is rejected.
  */
 export const PERMISSION_MATRIX: RoleMatrix = {
+  SUPERADMIN: {
+    users: FULL_CRUD,
+    settings: FULL_CRUD,
+    brands: FULL_CRUD,
+    content: FULL_CRUD,
+    shoots: FULL_CRUD,
+    tasks: FULL_CRUD,
+    approvals: FULL_CRUD,
+    publishing: FULL_CRUD,
+    deliverablePlans: FULL_CRUD,
+    communications: FULL_CRUD,
+    invoices: FULL_CRUD,
+    expenses: FULL_CRUD,
+    reports: READ_ALL,
+    auditEvents: READ_ALL,
+  },
   FOUNDER_DIRECTOR: {
     users: FULL_CRUD,
     settings: FULL_CRUD,

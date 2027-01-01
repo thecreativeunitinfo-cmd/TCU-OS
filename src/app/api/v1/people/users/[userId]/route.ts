@@ -6,7 +6,7 @@ import { getAdminAuth, getAdminDb, orgSubDoc } from "@/server/firebase-admin/adm
 import { assertPermission } from "@/server/permissions/rbac";
 import { recordAuditEvent } from "@/server/services/audit";
 import { createNotifications } from "@/features/notifications/services/notification-writer";
-import { formatRoleLabel, isAdminRole, type MemberDoc } from "@/types/domain";
+import { formatRoleLabel, isAdminRole, isSuperAdminRole, type MemberDoc } from "@/types/domain";
 
 export async function PATCH(
   req: NextRequest,
@@ -27,8 +27,17 @@ export async function PATCH(
       }
 
       const existing = snap.data() as MemberDoc;
+      if (existing.uid !== ctx.uid && isAdminRole(existing.role) && !isSuperAdminRole(ctx.member.role)) {
+        throw new AppError(403, "FORBIDDEN", "Only the Superadmin (Founder & Owner) can modify an Admin account.");
+      }
+      if (input.role && input.role !== existing.role && isAdminRole(input.role) && !isSuperAdminRole(ctx.member.role)) {
+        throw new AppError(403, "FORBIDDEN", "Only the Superadmin (Founder & Owner) can appoint or assign Admin roles.");
+      }
       if (existing.uid === ctx.uid && input.isActive === false) {
         throw new AppError(409, "CONFLICT", "You cannot deactivate your own account.");
+      }
+      if (existing.uid === ctx.uid && input.role && isSuperAdminRole(existing.role) && !isSuperAdminRole(input.role)) {
+        throw new AppError(409, "CONFLICT", "You cannot remove your own Superadmin role.");
       }
       if (existing.uid === ctx.uid && input.role && !isAdminRole(input.role)) {
         throw new AppError(409, "CONFLICT", "You cannot remove your own Admin role.");

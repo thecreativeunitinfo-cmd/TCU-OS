@@ -9,6 +9,8 @@ import {
   CURRENT_SCHEMA_VERSION,
   EMPLOYMENT_TYPES,
   ROLES,
+  isAdminRole,
+  isSuperAdminRole,
   type MemberDoc,
 } from "@/types/domain";
 
@@ -46,6 +48,9 @@ export async function POST(req: NextRequest) {
     assertPermission(ctx.member, "users", "create");
 
     const input = adminCreateUserSchema.parse(await req.json());
+    if (isAdminRole(input.role) && !isSuperAdminRole(ctx.member.role)) {
+      throw new AppError(403, "FORBIDDEN", "Only the Superadmin (Founder & Owner) can appoint or assign Admin roles.");
+    }
     const adminAuth = getAdminAuth();
     const db = getAdminDb();
 

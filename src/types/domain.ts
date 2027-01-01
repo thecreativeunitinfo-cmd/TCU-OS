@@ -15,6 +15,7 @@ export type PrimaryTcuRole = (typeof PRIMARY_TCU_ROLES)[number];
 
 export const ROLES = [
   ...PRIMARY_TCU_ROLES,
+  "SUPERADMIN",
   "OWNER",
   "ADMIN",
   "OPS_MANAGER",
@@ -36,6 +37,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   EVENT_FULLSTACK_DEV: "Event Management & Full Stack Developer",
   UI_UX_GRAPHIC_DESIGNER: "UI/UX & Graphic Designer",
   EXECUTIVE_MANAGER: "Executive Manager",
+  SUPERADMIN: "Founder & Owner (Superadmin)",
   OWNER: "Founder / Owner (Admin)",
   ADMIN: "Admin",
   OPS_MANAGER: "Ops Manager",
@@ -62,8 +64,13 @@ export function formatRoleLabel(role?: string | null): string {
   return ROLE_LABELS[role as Role] ?? role.replaceAll("_", " ");
 }
 
+export function isSuperAdminRole(role?: string | null): boolean {
+  return role === "SUPERADMIN";
+}
+
 export function isAdminRole(role?: string | null): boolean {
   return (
+    role === "SUPERADMIN" ||
     role === "FOUNDER_DIRECTOR" ||
     role === "HR_MANAGER_PR" ||
     role === "OWNER" ||
@@ -652,6 +659,11 @@ export interface BrandDoc {
   status: BrandStatus;
   packageName?: string;
   monthlyFeePaise: number;
+  advanceReceived?: boolean;
+  advanceAmountPaise?: number;
+  reelCount?: number;
+  postCarouselCount?: number;
+  storyCount?: number;
   currency: string;
   billingDay?: number;
   startDate?: string;

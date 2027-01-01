@@ -10,6 +10,8 @@ import {
   CURRENT_SCHEMA_VERSION,
   EMPLOYMENT_TYPES,
   ROLES,
+  isAdminRole,
+  isSuperAdminRole,
   type AccessRequestDoc,
   type MemberDoc,
 } from "@/types/domain";
@@ -80,6 +82,9 @@ export async function POST(
     }
 
     const role = input.role ?? request.requestedRole;
+    if (isAdminRole(role) && !isSuperAdminRole(ctx.member.role)) {
+      throw new AppError(403, "FORBIDDEN", "Only the Superadmin (Founder & Owner) can appoint or assign Admin roles.");
+    }
     const employmentType = input.employmentType ?? request.employmentType;
     const designation = input.designation ?? request.designation;
 
