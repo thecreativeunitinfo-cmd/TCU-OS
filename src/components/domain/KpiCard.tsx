@@ -66,25 +66,25 @@ export function KpiCard({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#0F172A] via-[#25547E] to-[#A8844C] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
       />
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[12px] font-medium tracking-[-0.01em] text-[var(--text-muted)]">
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <span className="min-w-0 break-words text-[12px] font-medium tracking-[-0.01em] text-[var(--text-muted)]">
           {label}
         </span>
         {icon ? (
-          <span className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 text-[var(--tcu-blue)] transition-all duration-200 group-hover:border-[#0F172A] group-hover:bg-[#0F172A] group-hover:text-white">
+          <span className="shrink-0 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 text-[var(--tcu-blue)] transition-all duration-200 group-hover:border-[#0F172A] group-hover:bg-[#0F172A] group-hover:text-white">
             {icon}
           </span>
         ) : null}
       </div>
-      <div className="mt-4 flex items-baseline justify-between gap-2">
-        <div className="text-[28px] font-semibold leading-none tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">
+      <div className="mt-4 flex min-w-0 items-baseline justify-between gap-2">
+        <div className="min-w-0 truncate text-[22px] font-semibold leading-none tracking-[-0.03em] text-[var(--text-primary)] tabular-nums sm:text-[26px]">
           {value}
         </div>
         {href ? (
-          <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--tcu-blue)]" />
+          <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--tcu-blue)]" />
         ) : null}
       </div>
-      {hint ? <p className="mt-2.5 text-[11.5px] leading-snug text-[var(--text-muted)]">{hint}</p> : null}
+      {hint ? <p className="mt-2.5 break-words text-[11.5px] leading-snug text-[var(--text-muted)]">{hint}</p> : null}
     </div>
   );
 

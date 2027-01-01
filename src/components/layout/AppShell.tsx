@@ -265,7 +265,7 @@ export function AppShell({
       cancelled = true;
       window.removeEventListener("tcu:notifications-updated", handleSync);
     };
-  }, [pathname]);
+  }, []);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -320,6 +320,7 @@ export function AppShell({
             <Link
               key={item.href}
               href={item.href}
+              prefetch
               title={isCompact ? item.label : undefined}
               onClick={() => setMobileOpen(false)}
               className={cn(
@@ -778,7 +779,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 lg:px-8">
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 px-4 py-6 lg:px-8">
           <RouteTransitionShell>{children}</RouteTransitionShell>
         </main>
         <footer className="mx-auto mt-4 w-full max-w-7xl px-4 pb-6 lg:px-8 print:hidden">
