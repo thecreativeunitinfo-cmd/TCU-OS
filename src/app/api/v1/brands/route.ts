@@ -64,6 +64,13 @@ export async function POST(req: NextRequest) {
         status: input.status,
         ...(input.packageName ? { packageName: input.packageName } : {}),
         monthlyFeePaise: input.monthlyFeePaise,
+        advanceReceived: Boolean(input.advanceReceived),
+        advanceAmountPaise: input.advanceReceived ? (input.advanceAmountPaise ?? 0) : 0,
+        ...(input.reelCount !== undefined ? { reelCount: input.reelCount } : {}),
+        ...(input.postCarouselCount !== undefined
+          ? { postCarouselCount: input.postCarouselCount }
+          : {}),
+        ...(input.storyCount !== undefined ? { storyCount: input.storyCount } : {}),
         currency: input.currency,
         ...(input.billingDay !== undefined ? { billingDay: input.billingDay } : {}),
         ...(input.startDate ? { startDate: input.startDate } : {}),

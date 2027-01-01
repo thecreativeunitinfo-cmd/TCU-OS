@@ -57,6 +57,10 @@ export async function PATCH(
         updatedAt: nowIso,
       };
 
+      if (input.advanceReceived === false) {
+        next.advanceAmountPaise = 0;
+      }
+
       if (input.status === "ARCHIVED") {
         next.archivedAt = existing.archivedAt ?? nowIso;
       } else if (input.status && existing.status === "ARCHIVED") {

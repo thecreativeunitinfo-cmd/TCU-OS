@@ -37,11 +37,11 @@ export default async function BrandDetailPage({
   const brand = brandSnap.data() as BrandDoc;
 
   const [contentSnap, contactsSnap, pkgSnap, plansSnap, pubsSnap, auditSnap] = await Promise.all([
-    orgCollection("contentItems", ctx.orgId).where("brandId", "==", brandId).get(),
-    orgCollection("brandContacts", ctx.orgId).where("brandId", "==", brandId).get(),
-    orgCollection("brandPackages", ctx.orgId).where("brandId", "==", brandId).get(),
-    orgCollection("deliverablePlans", ctx.orgId).where("brandId", "==", brandId).get(),
-    orgCollection("publications", ctx.orgId).where("brandId", "==", brandId).get(),
+    orgCollection("contentItems", ctx.orgId).where("brandId", "==", brandId).limit(100).get(),
+    orgCollection("brandContacts", ctx.orgId).where("brandId", "==", brandId).limit(50).get(),
+    orgCollection("brandPackages", ctx.orgId).where("brandId", "==", brandId).limit(50).get(),
+    orgCollection("deliverablePlans", ctx.orgId).where("brandId", "==", brandId).limit(30).get(),
+    orgCollection("publications", ctx.orgId).where("brandId", "==", brandId).limit(100).get(),
     canAccessRecord(ctx.member, "auditEvents", "read")
       ? orgCollection("auditEvents", ctx.orgId)
           .where("entityId", "==", brandId)

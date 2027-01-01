@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Plus, RotateCcw } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/data-table/DataTable";
@@ -47,18 +47,28 @@ export function BrandDirectoryClient({
   const [packageName, setPackageName] = useState("Growth");
   const [engagementType, setEngagementType] = useState<EngagementType>("RETAINER");
   const [monthlyFeeInr, setMonthlyFeeInr] = useState("45000");
+  const [advanceReceived, setAdvanceReceived] = useState(false);
+  const [advanceAmountInr, setAdvanceAmountInr] = useState("");
+  const [reelCount, setReelCount] = useState("8");
+  const [postCarouselCount, setPostCarouselCount] = useState("8");
+  const [storyCount, setStoryCount] = useState("15");
   const [status, setStatus] = useState<BrandStatus>("ONBOARDING");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [brandList, setBrandList] = useState<BrandDoc[]>(initialBrands);
+  useEffect(() => {
+    setBrandList(initialBrands);
+  }, [initialBrands]);
+
   const archivedCount = useMemo(
-    () => initialBrands.filter((brand) => brand.status === "ARCHIVED").length,
-    [initialBrands],
+    () => brandList.filter((brand) => brand.status === "ARCHIVED").length,
+    [brandList],
   );
 
   const filteredBrands = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return initialBrands.filter((brand) => {
+    return brandList.filter((brand) => {
       if (statusFilter === "CURRENT" && brand.status === "ARCHIVED") return false;
       if (statusFilter !== "CURRENT" && statusFilter !== "ALL" && brand.status !== statusFilter) {
         return false;
@@ -73,7 +83,7 @@ export function BrandDirectoryClient({
         (brand.packageName ?? "").toLowerCase().includes(q)
       );
     });
-  }, [initialBrands, search, statusFilter, engagementFilter]);
+  }, [brandList, search, statusFilter, engagementFilter]);
 
   async function handleArchiveBrand(brand: BrandDoc) {
     if (
@@ -91,6 +101,9 @@ export function BrandDirectoryClient({
         const p = (await res.json()) as { error?: { message?: string } };
         throw new Error(p.error?.message || "Failed to archive brand.");
       }
+      setBrandList((prev) =>
+        prev.map((item) => (item.id === brand.id ? { ...item, status: "ARCHIVED" } : item)),
+      );
       router.refresh();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to archive brand.");
@@ -112,6 +125,9 @@ export function BrandDirectoryClient({
         const p = (await res.json()) as { error?: { message?: string } };
         throw new Error(p.error?.message || "Failed to restore brand.");
       }
+      setBrandList((prev) =>
+        prev.map((item) => (item.id === brand.id ? { ...item, status: "ACTIVE" } : item)),
+      );
       router.refresh();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to restore brand.");
@@ -139,6 +155,13 @@ export function BrandDirectoryClient({
           packageName: packageName.trim() || undefined,
           engagementType,
           monthlyFeePaise: Math.round(feeRupees * 100),
+          advanceReceived,
+          advanceAmountPaise: advanceReceived
+            ? Math.round(Math.max(0, Number(advanceAmountInr || 0)) * 100)
+            : 0,
+          reelCount: Math.max(0, Number(reelCount || 0)),
+          postCarouselCount: Math.max(0, Number(postCarouselCount || 0)),
+          storyCount: Math.max(0, Number(storyCount || 0)),
           currency: "INR",
           status,
         }),
@@ -149,6 +172,11 @@ export function BrandDirectoryClient({
       }
 
       setName("");
+      setAdvanceReceived(false);
+      setAdvanceAmountInr("");
+      setReelCount("8");
+      setPostCarouselCount("8");
+      setStoryCount("15");
       setModalOpen(false);
       router.refresh();
     } catch (err) {
@@ -198,18 +226,34 @@ export function BrandDirectoryClient({
                 Project
               </span>
             ) : null}
+            {b.reelCount !== undefined ||
+            b.postCarouselCount !== undefined ||
+            b.storyCount !== undefined ? (
+              <div className="w-full text-[10.5px] text-[var(--text-muted)] tabular-nums">
+                {b.reelCount ?? 0}R · {b.postCarouselCount ?? 0}P/C · {b.storyCount ?? 0}S
+              </div>
+            ) : null}
           </div>
         );
       },
     },
     {
       key: "monthlyFeePaise",
-      header: "Monthly Retainer",
+      header: "Monthly Fee",
       align: "right",
       render: (b) => (
-        <span className="font-semibold text-[var(--text-primary)]">
-          <CurrencyDisplay amountPaise={b.monthlyFeePaise} currency={b.currency} />
-        </span>
+        <div className="text-right">
+          <div className="font-semibold text-[var(--text-primary)]">
+            <CurrencyDisplay amountPaise={b.monthlyFeePaise} currency={b.currency} />
+          </div>
+          {b.advanceReceived ? (
+            <div className="text-[10.5px] font-medium text-[#265D4E]">
+              Adv. <CurrencyDisplay amountPaise={b.advanceAmountPaise ?? 0} currency={b.currency} /> received
+            </div>
+          ) : (
+            <div className="text-[10.5px] text-[var(--text-muted)]">No advance</div>
+          )}
+        </div>
       ),
     },
     {
@@ -226,16 +270,22 @@ export function BrandDirectoryClient({
       header: "Status",
       render: (b) => <StatusBadge status={b.status} />,
     },
-    ...(canArchive || canEdit
-      ? [
-          {
-            key: "actions",
-            header: "Actions",
-            align: "right" as const,
-            render: (b: BrandDoc) => {
-              const isBusy = rowBusyId === b.id;
-              if (b.status === "ARCHIVED") {
-                return canEdit ? (
+    {
+      key: "actions",
+      header: "Actions",
+      align: "right" as const,
+      render: (b: BrandDoc) => {
+        const isBusy = rowBusyId === b.id;
+        return (
+          <div className="inline-flex items-center justify-end gap-1.5">
+            <Link
+              href={`/brands/${b.id}`}
+              className="inline-flex items-center gap-1 rounded-md bg-[var(--tcu-navy)] px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)]"
+            >
+              Manage →
+            </Link>
+            {b.status === "ARCHIVED"
+              ? canEdit && (
                   <button
                     type="button"
                     disabled={isBusy}
@@ -245,23 +295,22 @@ export function BrandDirectoryClient({
                     <RotateCcw className="h-3 w-3" />
                     {isBusy ? "Restoring..." : "Restore"}
                   </button>
-                ) : null;
-              }
-              return canArchive ? (
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => handleArchiveBrand(b)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
-                >
-                  <Archive className="h-3 w-3" />
-                  {isBusy ? "Archiving..." : "Archive"}
-                </button>
-              ) : null;
-            },
-          },
-        ]
-      : []),
+                )
+              : canArchive && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleArchiveBrand(b)}
+                    className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] transition hover:border-[#E6C7CA] hover:bg-[#F8ECEC] hover:text-[#8C2F39] disabled:opacity-50"
+                  >
+                    <Archive className="h-3 w-3" />
+                    {isBusy ? "Archiving..." : "Archive"}
+                  </button>
+                )}
+          </div>
+        );
+      },
+    },
   ];
 
   return (
@@ -269,7 +318,7 @@ export function BrandDirectoryClient({
       <PageHeader
         eyebrow="Client Portfolio"
         title="Brand Directory"
-        description="Manage client brands, monthly retainer packages, and onboarding status across The Creative Unit."
+        description="Manage client brands, monthly packages, deliverables, and onboarding status across The Creative Unit."
         actions={
           canCreate ? (
             <button
@@ -314,7 +363,7 @@ export function BrandDirectoryClient({
           className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--focus-ring)] focus:outline-none"
         >
           <option value="ALL">All Models</option>
-          <option value="RETAINER">Retainer</option>
+          <option value="RETAINER">Brand</option>
           <option value="FREELANCE">Freelance</option>
           <option value="PROJECT">Project</option>
         </select>
@@ -375,7 +424,7 @@ export function BrandDirectoryClient({
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Add Client Brand"
-        description="Add a client brand name and monthly retainer baseline."
+        description="Add a client brand name and monthly fee baseline."
       >
         <form onSubmit={handleCreateBrand} className="space-y-4">
           {error ? (
@@ -457,14 +506,16 @@ export function BrandDirectoryClient({
               >
                 Package
               </label>
-              <input
+              <select
                 id="packageName"
-                type="text"
                 value={packageName}
                 onChange={(e) => setPackageName(e.target.value)}
-                placeholder="Growth"
-                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
-              />
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              >
+                <option value="Starter">Starter</option>
+                <option value="Growth">Growth</option>
+                <option value="Premium">Premium</option>
+              </select>
             </div>
 
             <div>
@@ -485,6 +536,86 @@ export function BrandDirectoryClient({
                 className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
               />
             </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--tcu-blue)]">
+              Monthly Deliverables
+            </p>
+            <div className="grid grid-cols-3 gap-2.5">
+              <label className="block">
+                <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  Reels
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={reelCount}
+                  onChange={(e) => setReelCount(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  Posts / Carousels
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={postCarouselCount}
+                  onChange={(e) => setPostCarouselCount(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  Stories
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={storyCount}
+                  onChange={(e) => setStoryCount(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+              <input
+                type="checkbox"
+                checked={advanceReceived}
+                onChange={(e) => setAdvanceReceived(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--tcu-navy)]"
+              />
+              Advance payment received?
+            </label>
+            {advanceReceived ? (
+              <div>
+                <label
+                  htmlFor="advanceAmountInr"
+                  className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--tcu-blue)]"
+                >
+                  Advance Amount (INR ₹)
+                </label>
+                <input
+                  id="advanceAmountInr"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  value={advanceAmountInr}
+                  onChange={(e) => setAdvanceAmountInr(e.target.value)}
+                  placeholder="e.g. 10000"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </div>
+            ) : null}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">

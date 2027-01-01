@@ -82,6 +82,15 @@ export function BrandDetailClient({
   );
   const [editPackage, setEditPackage] = useState(brand.packageName ?? "");
   const [editFeeInr, setEditFeeInr] = useState(String(Math.round(brand.monthlyFeePaise / 100)));
+  const [editAdvanceReceived, setEditAdvanceReceived] = useState(Boolean(brand.advanceReceived));
+  const [editAdvanceInr, setEditAdvanceInr] = useState(
+    brand.advanceAmountPaise ? String(Math.round(brand.advanceAmountPaise / 100)) : "",
+  );
+  const [editReelCount, setEditReelCount] = useState(String(brand.reelCount ?? 0));
+  const [editPostCarouselCount, setEditPostCarouselCount] = useState(
+    String(brand.postCarouselCount ?? 0),
+  );
+  const [editStoryCount, setEditStoryCount] = useState(String(brand.storyCount ?? 0));
   const [editRenewalDate, setEditRenewalDate] = useState(brand.renewalDate ?? "");
   const [editBillingAddress, setEditBillingAddress] = useState(brand.billingAddress ?? "");
   const [editGstin, setEditGstin] = useState(brand.gstin ?? "");
@@ -126,6 +135,13 @@ export function BrandDetailClient({
           engagementType: editEngagementType,
           packageName: editPackage.trim() || undefined,
           monthlyFeePaise: Math.round(Number(editFeeInr || 0) * 100),
+          advanceReceived: editAdvanceReceived,
+          advanceAmountPaise: editAdvanceReceived
+            ? Math.round(Math.max(0, Number(editAdvanceInr || 0)) * 100)
+            : 0,
+          reelCount: Math.max(0, Number(editReelCount || 0)),
+          postCarouselCount: Math.max(0, Number(editPostCarouselCount || 0)),
+          storyCount: Math.max(0, Number(editStoryCount || 0)),
           renewalDate: editRenewalDate || undefined,
           billingAddress: editBillingAddress.trim() || undefined,
           gstin: editGstin.trim() || undefined,
@@ -446,7 +462,7 @@ export function BrandDetailClient({
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
-              label="Monthly Retainer"
+              label="Monthly Fee"
               value={String(
                 new Intl.NumberFormat("en-IN", {
                   style: "currency",
@@ -454,13 +470,24 @@ export function BrandDetailClient({
                   maximumFractionDigits: 0,
                 }).format(Math.round(brand.monthlyFeePaise / 100)),
               )}
-              hint={brand.packageName ?? "Package not set"}
+              hint={
+                brand.advanceReceived
+                  ? `${brand.packageName ?? "Package not set"} · Adv. ${new Intl.NumberFormat(
+                      "en-IN",
+                      {
+                        style: "currency",
+                        currency: brand.currency || "INR",
+                        maximumFractionDigits: 0,
+                      },
+                    ).format(Math.round((brand.advanceAmountPaise ?? 0) / 100))} received`
+                  : `${brand.packageName ?? "Package not set"} · No advance`
+              }
               accent="blue"
             />
             <KpiCard
               label="Active Content"
               value={String(contentItems.filter((c) => c.workflowStatus !== "CANCELLED").length)}
-              hint={`${contentItems.filter((c) => c.workflowStatus === "PUBLISHED").length} Published`}
+              hint={`${contentItems.filter((c) => c.workflowStatus === "PUBLISHED").length} Published · ${brand.reelCount ?? 0}R / ${brand.postCarouselCount ?? 0}P / ${brand.storyCount ?? 0}S`}
               accent="green"
             />
             <KpiCard
@@ -877,12 +904,16 @@ export function BrandDetailClient({
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
                 Package Name
               </label>
-              <input
-                type="text"
+              <select
                 value={editPackage}
                 onChange={(e) => setEditPackage(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm"
-              />
+                className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+              >
+                <option value="">Select package</option>
+                <option value="Starter">Starter</option>
+                <option value="Growth">Growth</option>
+                <option value="Premium">Premium</option>
+              </select>
             </div>
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
@@ -897,6 +928,82 @@ export function BrandDetailClient({
                 className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm tabular-nums"
               />
             </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--tcu-blue)]">
+              Monthly Deliverables
+            </p>
+            <div className="grid grid-cols-3 gap-2.5">
+              <label className="block">
+                <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  Reels
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editReelCount}
+                  onChange={(e) => setEditReelCount(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  Posts / Carousels
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editPostCarouselCount}
+                  onChange={(e) => setEditPostCarouselCount(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-secondary)]">
+                  Stories
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editStoryCount}
+                  onChange={(e) => setEditStoryCount(e.target.value)}
+                  className="w-full rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1.5 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+              <input
+                type="checkbox"
+                checked={editAdvanceReceived}
+                onChange={(e) => setEditAdvanceReceived(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--tcu-navy)]"
+              />
+              Advance payment received?
+            </label>
+            {editAdvanceReceived ? (
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--tcu-blue)]">
+                  Advance Amount (INR ₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  value={editAdvanceInr}
+                  onChange={(e) => setEditAdvanceInr(e.target.value)}
+                  placeholder="e.g. 10000"
+                  className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm tabular-nums focus:border-[var(--focus-ring)] focus:outline-none"
+                />
+              </div>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -1173,13 +1280,16 @@ export function BrandDetailClient({
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--tcu-blue)]">
               Package Name
             </label>
-            <input
-              type="text"
+            <select
               required
               value={pkgName}
               onChange={(e) => setPkgName(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm"
-            />
+              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-white px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+            >
+              <option value="Starter">Starter</option>
+              <option value="Growth">Growth</option>
+              <option value="Premium">Premium</option>
+            </select>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
