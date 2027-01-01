@@ -19,8 +19,15 @@ Generated documentation files:
 -   .env.example
 
 
+## Root Workspace Docs
+
+- [../../IMPLEMENTATION_PLAN.md](../../IMPLEMENTATION_PLAN.md)
+- [../../OPERATIONS_RUNBOOK.md](../../OPERATIONS_RUNBOOK.md)
+- [../../CHANGELOG.md](../../CHANGELOG.md)
+- [../../login.md](../../login.md)
+
 ## Backend baseline
 
-Firebase Authentication + Cloud Firestore (NoSQL) + Cloud Storage + Cloud Functions. See `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `AUTH_RBAC.md`, and `DEPLOYMENT.md`.
+Firebase Authentication + Cloud Firestore (NoSQL) + Cloudflare R2 (file storage) + Cloudflare Pages (`@opennextjs/cloudflare`). See `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `AUTH_RBAC.md`, and `DEPLOYMENT.md`.
 
-- `firestore.rules`, `storage.rules`, `firestore.indexes.json`, `firebase.json` — secure Firebase starter configuration and emulator setup.
+- `firestore.rules`, `storage.rules`, `firestore.indexes.json`, `firebase.json` — starter reference configs (live copies are version-controlled at repo root).

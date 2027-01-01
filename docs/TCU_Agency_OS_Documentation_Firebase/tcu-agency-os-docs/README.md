@@ -81,43 +81,41 @@ updates, and disconnected trackers with a single source of truth.
 -   The system is multi-brand within one organization. It is not a
     public multi-tenant SaaS product in the first release.
 
-## Recommended stack
+## Current production stack
 
--   Frontend: Next.js App Router, React, TypeScript, Tailwind CSS.
--   UI primitives: accessible component library such as shadcn/ui with a
-    consistent token layer.
--   Backend: Next.js route handlers/server actions initially; extract
-    services only when scale or integration needs justify it.
--   Database: Firebase Cloud Firestore (NoSQL, Native mode).
--   Data access: Firebase Client SDK for permitted client reads; Firebase Admin SDK for trusted server operations. Firestore indexes and Security Rules are version-controlled.
--   Authentication: Firebase Authentication. Enforce authorization in Firestore Security Rules and trusted server services; Admin SDK bypasses rules.
--   File storage: Firebase Cloud Storage with restrictive Storage Rules for briefs, exports, receipts, and attachments.
--   Background jobs: managed queue or scheduled jobs for reminders,
-    recurring deliverables, and report generation.
--   Deployment: managed Next.js hosting plus Firebase (Firestore, Auth, Storage and Functions).
+-   Frontend: Next.js 15 App Router, React 19, TypeScript, Tailwind CSS (Noir Alabaster palette).
+-   Backend: Next.js route handlers under `src/app/api/v1/*` with Zod validation and friendly non-technical error mapping.
+-   Database & Auth: Firebase Cloud Firestore (NoSQL, Native mode) + Firebase Authentication with HTTP-only session cookies and real-time `onSnapshot` sync.
+-   File storage: Cloudflare R2 (presigned upload/download URLs).
+-   Deployment: Cloudflare Pages (`https://tcu-os.pages.dev`) via `@opennextjs/cloudflare` + `wrangler`.
 
-These are recommendations, not irreversible requirements. See
-`DECISIONS.md`.
-
-## Suggested repository layout
+## Current repository layout
 
 ``` text
-tcu-agency-os/
-├── app/
-│   ├── (auth)/
-│   ├── (dashboard)/
-│   │   ├── dashboard/
-│   │   ├── brands/
-│   │   ├── content/
-│   │   ├── shoots/
-│   │   ├── approvals/
-│   │   ├── publishing/
-│   │   ├── tasks/
-│   │   ├── finance/
-│   │   ├── team/
-│   │   └── communications/
-│   └── api/
-├── components/
+TCU Ops/
+├── docs/
+│   ├── CHANGELOG.md
+│   ├── IMPLEMENTATION_PLAN.md
+│   ├── OPERATIONS_RUNBOOK.md
+│   ├── login.md
+│   ├── TCU_Agency_OS_Documentation/
+│   └── TCU_Agency_OS_Documentation_Firebase/
+├── public/brand/              # Logos, icons, custom loader SVG, auth backdrop
+├── scripts/                   # Build, seed, and import scripts
+├── src/
+│   ├── app/
+│   │   ├── (dashboard)/       # account, brands, content, finance, overview, people, production, tasks
+│   │   ├── api/v1/            # REST API handlers grouped by domain
+│   │   ├── login/
+│   │   ├── signup/
+│   │   └── share/
+│   ├── components/            # auth, data-table, domain, layout, realtime, ui
+│   ├── features/              # <domain>/{components,services}/
+│   ├── lib/                   # api, constants, dates, firebase-client, money, utils, validation, workflow
+│   ├── server/                # auth, firebase-admin, permissions, services, storage
+│   └── types/                 # Shared domain types & role helpers
+└── tests/                     # Unit & E2E tests
+```
 │   ├── ui/
 │   ├── layout/
 │   ├── data-table/

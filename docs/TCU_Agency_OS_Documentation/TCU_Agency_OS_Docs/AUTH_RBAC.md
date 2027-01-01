@@ -4,12 +4,27 @@
 
 ## 1. Access model
 
-MVP is internal-only. There is one TCU organization with multiple
-internal users. No client accounts or external portal are included.
+Internal-only workspace for The Creative Unit (`tcu` organization). No public self-registration bypass — new users must be added by an Admin/Superadmin or submit `/signup` for Admin approval before accessing any dashboard data.
 
-Use organization membership plus role permissions. A user can have more
-than one role if required, but permission evaluation should be explicit
-and testable.
+Use Firebase Authentication for identity and an organization member document at `organizations/{orgId}/members/{uid}` for role permissions.
+
+### Live TCU-OS Role Hierarchy
+
+| Role key | Display label | Access level |
+| --- | --- | --- |
+| `SUPERADMIN` | **Founder & Owner (Superadmin)** | Highest unrestricted access across the entire workspace. **Only a Superadmin can appoint, assign, modify, or deactivate any Admin role** (`SUPERADMIN`, `FOUNDER_DIRECTOR`, `HR_MANAGER_PR`, `OWNER`, `ADMIN`). |
+| `FOUNDER_DIRECTOR` | Founder & Director (Admin) | Full Admin access across brands, production, finance, team, and settings. |
+| `HR_MANAGER_PR` | HR Manager & PR (Admin) | Full Admin access across non-admin team management, HR/PR, brands, production, and finance. Cannot appoint or modify Admin/Superadmin accounts. |
+| `EXECUTIVE_MANAGER` | Executive Manager | Full brand, content, shoot, approval, and publishing operations + read-only Finance & Team visibility. |
+| `EVENT_FULLSTACK_DEV` | Event Management & Full Stack Developer | Events, shoots, content, tasks, approvals, publishing, and communications (no Finance or User Admin). |
+| `UI_UX_GRAPHIC_DESIGNER` | UI/UX & Graphic Designer | Creative assets, content pipeline, design approvals, tasks, and brand specs (no Finance or User Admin). |
+| Custom roles | Admin-defined | Created dynamically via `/api/v1/people/roles` and stored in `organizations/{orgId}/customRoles`. |
+
+### Superadmin Enforcement Rules (API-level)
+
+- `POST /api/v1/people/users` — Rejects creating a user with any Admin role unless the caller is `SUPERADMIN` (`403 FORBIDDEN`).
+- `PATCH /api/v1/people/users/:userId` — Rejects modifying another Admin/Superadmin account or promoting a member to an Admin role unless the caller is `SUPERADMIN` (`403 FORBIDDEN`). Prevents a `SUPERADMIN` from removing their own `SUPERADMIN` role (`409 CONFLICT`).
+- `POST /api/v1/people/access-requests/:requestId` — Rejects approving an access request into any Admin role unless the caller is `SUPERADMIN` (`403 FORBIDDEN`).
 
 ## 2. Suggested roles
 
