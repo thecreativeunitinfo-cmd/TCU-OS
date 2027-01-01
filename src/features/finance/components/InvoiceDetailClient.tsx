@@ -172,6 +172,31 @@ export function InvoiceDetailClient({
     }
   }
 
+  async function handleDeleteInvoice() {
+    if (
+      !window.confirm(
+        `Delete invoice ${invoice.invoiceNumber} (${invoice.brandName})? This also removes its linked payment entries.`,
+      )
+    ) {
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/v1/finance/invoices/${invoice.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const json = (await res.json()) as { error?: { message?: string } };
+        throw new Error(json.error?.message || "Could not delete invoice.");
+      }
+      router.push("/finance");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete invoice.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -204,6 +229,16 @@ export function InvoiceDetailClient({
               <Printer className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
               Print View
             </Link>
+            {canUpdate ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDeleteInvoice()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6C7CA] bg-white px-3 py-2 text-xs font-medium text-[#8C2F39] transition hover:bg-[#F8ECEC] disabled:opacity-60"
+              >
+                Delete
+              </button>
+            ) : null}
             {invoice.invoiceFileId ? (
               <R2DownloadButton fileId={invoice.invoiceFileId} label="Attached PDF" />
             ) : null}

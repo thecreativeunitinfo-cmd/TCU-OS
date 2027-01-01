@@ -146,3 +146,44 @@ export async function PATCH(
     return handleApiError(err);
   }
 }
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ expenseId: string }> },
+) {
+  try {
+    const ctx = await requireSession();
+    const { expenseId } = await context.params;
+    const ref = orgSubDoc("expenses", expenseId, ctx.orgId);
+
+    await getAdminDb().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) {
+        throw new AppError(404, "NOT_FOUND", "Expense not found.");
+      }
+
+      const existing = snap.data() as ExpenseDoc;
+      assertPermission(ctx.member, "expenses", "delete", existing.brandId);
+
+      tx.delete(ref);
+      await recordAuditEvent({
+        actorUserId: ctx.uid,
+        entityType: "expense",
+        entityId: expenseId,
+        action: "EXPENSE_DELETED",
+        before: {
+          vendorOrPayee: existing.vendorOrPayee,
+          description: existing.description,
+          amountPaise: existing.amountPaise,
+          status: existing.status,
+        },
+        orgId: ctx.orgId,
+        transaction: tx,
+      });
+    });
+
+    return ok({ id: expenseId, deleted: true });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

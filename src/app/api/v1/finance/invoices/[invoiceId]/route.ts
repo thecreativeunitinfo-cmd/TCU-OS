@@ -147,3 +147,54 @@ export async function PATCH(
     return handleApiError(err);
   }
 }
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ invoiceId: string }> },
+) {
+  try {
+    const ctx = await requireSession();
+    const { invoiceId } = await context.params;
+    const ref = orgSubDoc("invoices", invoiceId, ctx.orgId);
+
+    const db = getAdminDb();
+    const paymentsSnap = await orgCollection("payments", ctx.orgId)
+      .where("invoiceId", "==", invoiceId)
+      .get();
+
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) {
+        throw new AppError(404, "NOT_FOUND", "Invoice not found.");
+      }
+
+      const existing = snap.data() as InvoiceDoc;
+      assertPermission(ctx.member, "invoices", "delete", existing.brandId);
+
+      for (const pDoc of paymentsSnap.docs) {
+        tx.delete(pDoc.ref);
+      }
+      tx.delete(ref);
+
+      await recordAuditEvent({
+        actorUserId: ctx.uid,
+        entityType: "invoice",
+        entityId: invoiceId,
+        action: "INVOICE_DELETED",
+        before: {
+          invoiceNumber: existing.invoiceNumber,
+          brandName: existing.brandName,
+          totalPaise: existing.totalPaise,
+          status: existing.status,
+          deletedPayments: paymentsSnap.size,
+        },
+        orgId: ctx.orgId,
+        transaction: tx,
+      });
+    });
+
+    return ok({ id: invoiceId, deleted: true });
+  } catch (err) {
+    return handleApiError(err);
+  }
+}

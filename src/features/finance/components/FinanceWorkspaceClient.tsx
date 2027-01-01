@@ -2,7 +2,7 @@
 
 import nextDynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -174,9 +174,61 @@ export function FinanceWorkspaceClient({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Local lists for instant UI updates on delete/mutate without waiting for refresh
+  const [invoiceList, setInvoiceList] = useState<InvoiceDoc[]>(invoices);
+  const [paymentList, setPaymentList] = useState<PaymentDoc[]>(payments);
+  const [expenseList, setExpenseList] = useState<ExpenseDoc[]>(expenses);
+  const [reconciliationList, setReconciliationList] =
+    useState<InvoiceReconciliationResult[]>(reconciliations);
+
+  useEffect(() => {
+    setInvoiceList(invoices);
+  }, [invoices]);
+  useEffect(() => {
+    setPaymentList(payments);
+  }, [payments]);
+  useEffect(() => {
+    setExpenseList(expenses);
+  }, [expenses]);
+  useEffect(() => {
+    setReconciliationList(reconciliations);
+  }, [reconciliations]);
+
+  const liveSummary = useMemo(() => {
+    let invoicedValuePaise = 0;
+    let collectedCashPaise = 0;
+    let outstandingReceivablesPaise = 0;
+    let overdueReceivablesPaise = 0;
+    let overdueInvoiceCount = 0;
+    for (const inv of invoiceList) {
+      if (inv.status === "CANCELLED") continue;
+      invoicedValuePaise += inv.totalPaise;
+      collectedCashPaise += inv.paidPaise;
+      outstandingReceivablesPaise += inv.outstandingPaise;
+      if (inv.status === "OVERDUE") {
+        overdueReceivablesPaise += inv.outstandingPaise;
+        overdueInvoiceCount += 1;
+      }
+    }
+    let paidExpensesPaise = 0;
+    for (const exp of expenseList) {
+      if (exp.status === "PAID") paidExpensesPaise += exp.amountPaise;
+    }
+    return {
+      ...summary,
+      invoicedValuePaise,
+      collectedCashPaise,
+      outstandingReceivablesPaise,
+      overdueReceivablesPaise,
+      overdueInvoiceCount,
+      paidExpensesPaise,
+      netRecordedCashMovementPaise: collectedCashPaise - paidExpensesPaise,
+    };
+  }, [summary, invoiceList, expenseList]);
+
   const filteredInvoices = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return invoices.filter((inv) => {
+    return invoiceList.filter((inv) => {
       if (brandFilter && inv.brandId !== brandFilter) return false;
       if (invoiceStatusFilter !== "ALL" && inv.status !== invoiceStatusFilter) return false;
       if (!q) return true;
@@ -185,11 +237,11 @@ export function FinanceWorkspaceClient({
         inv.brandName.toLowerCase().includes(q)
       );
     });
-  }, [invoices, brandFilter, invoiceStatusFilter, search]);
+  }, [invoiceList, brandFilter, invoiceStatusFilter, search]);
 
   const filteredPayments = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return payments.filter((p) => {
+    return paymentList.filter((p) => {
       if (brandFilter && p.brandId !== brandFilter) return false;
       if (!q) return true;
       return (
@@ -199,11 +251,11 @@ export function FinanceWorkspaceClient({
         p.method.toLowerCase().includes(q)
       );
     });
-  }, [payments, brandFilter, search]);
+  }, [paymentList, brandFilter, search]);
 
   const filteredExpenses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return expenses.filter((e) => {
+    return expenseList.filter((e) => {
       if (brandFilter && e.brandId !== brandFilter) return false;
       if (expenseStatusFilter !== "ALL" && e.status !== expenseStatusFilter) return false;
       if (!q) return true;
@@ -214,7 +266,7 @@ export function FinanceWorkspaceClient({
         e.description.toLowerCase().includes(q)
       );
     });
-  }, [expenses, brandFilter, expenseStatusFilter, search]);
+  }, [expenseList, brandFilter, expenseStatusFilter, search]);
 
   async function handleSyncOverdueAndReconcile() {
     setSyncing(true);
@@ -362,9 +414,54 @@ export function FinanceWorkspaceClient({
         setError(p.error?.message || "Failed to mark expense paid.");
         return;
       }
+      setExpenseList((prev) =>
+        prev.map((item) => (item.id === expenseId ? { ...item, status: "PAID" } : item)),
+      );
       router.refresh();
     } catch {
       setError("Network error updating expense.");
+    }
+  }
+
+  async function handleDeleteInvoice(inv: InvoiceDoc) {
+    if (
+      !window.confirm(
+        `Delete invoice ${inv.invoiceNumber} (${inv.brandName})? This also removes its linked payment entries.`,
+      )
+    ) {
+      return;
+    }
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/finance/invoices/${inv.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const json = (await res.json()) as { error?: { message?: string } };
+        throw new Error(json.error?.message || "Could not delete invoice.");
+      }
+      setInvoiceList((prev) => prev.filter((item) => item.id !== inv.id));
+      setPaymentList((prev) => prev.filter((p) => p.invoiceId !== inv.id));
+      setReconciliationList((prev) => prev.filter((r) => r.invoiceId !== inv.id));
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete invoice.");
+    }
+  }
+
+  async function handleDeleteExpense(exp: ExpenseDoc) {
+    if (!window.confirm(`Delete bill/expense "${exp.vendorOrPayee}"? This cannot be undone.`)) {
+      return;
+    }
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/finance/expenses/${exp.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const json = (await res.json()) as { error?: { message?: string } };
+        throw new Error(json.error?.message || "Could not delete bill/expense.");
+      }
+      setExpenseList((prev) => prev.filter((item) => item.id !== exp.id));
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete bill/expense.");
     }
   }
 
@@ -437,19 +534,28 @@ export function FinanceWorkspaceClient({
       key: "open",
       header: "Detail",
       render: (inv) => (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
           <a
             href={`/api/v1/finance/invoices/${inv.id}/pdf`}
-            className="rounded-lg border border-[var(--border-subtle)] bg-white px-2 py-1 text-xs font-medium text-[var(--tcu-blue)] hover:bg-[var(--bg-subtle)]"
+            className="shrink-0 rounded-lg border border-[var(--border-subtle)] bg-white px-2 py-1 text-xs font-medium text-[var(--tcu-blue)] hover:bg-[var(--bg-subtle)]"
           >
             PDF
           </a>
           <Link
             href={`/finance/invoices/${inv.id}`}
-            className="rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+            className="shrink-0 rounded-lg border border-[var(--border-strong)] bg-white px-2.5 py-1 text-xs font-medium hover:bg-[var(--bg-subtle)]"
           >
             Manage
           </Link>
+          {canCreateInvoice ? (
+            <button
+              type="button"
+              onClick={() => void handleDeleteInvoice(inv)}
+              className="shrink-0 rounded-lg border border-[#E6C7CA] bg-white px-2 py-1 text-xs font-medium text-[#8C2F39] transition hover:bg-[#F8ECEC]"
+            >
+              Delete
+            </button>
+          ) : null}
         </div>
       ),
     },
@@ -563,20 +669,32 @@ export function FinanceWorkspaceClient({
     {
       key: "action",
       header: "Action",
-      render: (e) =>
-        canUpdateExpense && (e.status === "PENDING" || e.status === "PLANNED") ? (
-          <button
-            type="button"
-            onClick={() => void handleMarkExpensePaid(e.id)}
-            className="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-700"
-          >
-            Mark Paid
-          </button>
-        ) : (
-          <span className="text-xs text-[var(--text-muted)]">
-            {e.paidByName ?? "—"}
-          </span>
-        ),
+      render: (e) => (
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          {canUpdateExpense && (e.status === "PENDING" || e.status === "PLANNED") ? (
+            <button
+              type="button"
+              onClick={() => void handleMarkExpensePaid(e.id)}
+              className="shrink-0 rounded bg-[#2E6F5E] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#24594B]"
+            >
+              Mark Paid
+            </button>
+          ) : (
+            <span className="text-xs text-[var(--text-muted)]">
+              {e.paidByName ?? "—"}
+            </span>
+          )}
+          {canCreateExpense ? (
+            <button
+              type="button"
+              onClick={() => void handleDeleteExpense(e)}
+              className="shrink-0 rounded-lg border border-[#E6C7CA] bg-white px-2 py-1 text-[11px] font-medium text-[#8C2F39] transition hover:bg-[#F8ECEC]"
+            >
+              Delete
+            </button>
+          ) : null}
+        </div>
+      ),
     },
   ];
 
@@ -690,40 +808,40 @@ export function FinanceWorkspaceClient({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard
           label="Invoiced Value"
-          value={formatMoneyFromPaise(summary.invoicedValuePaise, summary.currency)}
+          value={formatMoneyFromPaise(liveSummary.invoicedValuePaise, liveSummary.currency)}
           icon={<IndianRupee className="h-4 w-4" />}
           accent="blue"
         />
         <KpiCard
           label="Collected Cash"
-          value={formatMoneyFromPaise(summary.collectedCashPaise, summary.currency)}
+          value={formatMoneyFromPaise(liveSummary.collectedCashPaise, liveSummary.currency)}
           icon={<CheckCircle2 className="h-4 w-4" />}
           accent="green"
         />
         <KpiCard
           label="Outstanding"
-          value={formatMoneyFromPaise(summary.outstandingReceivablesPaise, summary.currency)}
+          value={formatMoneyFromPaise(liveSummary.outstandingReceivablesPaise, liveSummary.currency)}
           icon={<Wallet className="h-4 w-4" />}
         />
         <KpiCard
           label="Overdue"
-          value={formatMoneyFromPaise(summary.overdueReceivablesPaise, summary.currency)}
-          hint={`${summary.overdueInvoiceCount} overdue invoice(s)`}
+          value={formatMoneyFromPaise(liveSummary.overdueReceivablesPaise, liveSummary.currency)}
+          hint={`${liveSummary.overdueInvoiceCount} overdue invoice(s)`}
           icon={<AlertTriangle className="h-4 w-4" />}
         />
         {canReadExpenses ? (
           <>
             <KpiCard
               label="Paid Expenses"
-              value={formatMoneyFromPaise(summary.paidExpensesPaise, summary.currency)}
+              value={formatMoneyFromPaise(liveSummary.paidExpensesPaise, liveSummary.currency)}
               icon={<Receipt className="h-4 w-4" />}
             />
             <KpiCard
               label="Net Cash Movement"
-              value={formatMoneyFromPaise(summary.netRecordedCashMovementPaise, summary.currency)}
+              value={formatMoneyFromPaise(liveSummary.netRecordedCashMovementPaise, liveSummary.currency)}
               hint="Collected - Paid Expenses (non-statutory)"
               icon={<IndianRupee className="h-4 w-4" />}
             />
@@ -735,10 +853,10 @@ export function FinanceWorkspaceClient({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              { id: "invoices", label: `Invoices (${invoices.length})` },
-              { id: "payments", label: `Payments (${payments.length})` },
+              { id: "invoices", label: `Invoices (${invoiceList.length})` },
+              { id: "payments", label: `Payments (${paymentList.length})` },
               ...(canReadExpenses
-                ? [{ id: "expenses" as const, label: `Internal Expenses (${expenses.length})` }]
+                ? [{ id: "expenses" as const, label: `Internal Expenses (${expenseList.length})` }]
                 : []),
               { id: "reconciliation", label: "Balance Audit" },
             ] as const
@@ -859,7 +977,7 @@ export function FinanceWorkspaceClient({
 
       {tab === "reconciliation" ? (
         <DataTable
-          rows={reconciliations}
+          rows={reconciliationList}
           columns={reconciliationColumns}
           rowKey={(r) => r.invoiceId}
           emptyTitle="No invoices to reconcile"
