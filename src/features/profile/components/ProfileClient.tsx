@@ -91,7 +91,7 @@ function drawAvatarFrame(
   const dx = (size - drawW) / 2 + (offsetX / 100) * ((drawW - size) / 2);
   const dy = (size - drawH) / 2 + (offsetY / 100) * ((drawH - size) / 2);
 
-  ctx.fillStyle = "#132238";
+  ctx.fillStyle = "#0F172A";
   ctx.fillRect(0, 0, size, size);
   ctx.drawImage(img, dx, dy, drawW, drawH);
 }
@@ -540,7 +540,7 @@ export function ProfileClient({
                   </p>
 
                   <div
-                    className="relative mx-auto mt-4 h-56 w-56 cursor-grab touch-none overflow-hidden rounded-2xl border-2 border-[var(--tcu-blue)] bg-[#132238] select-none active:cursor-grabbing"
+                    className="relative mx-auto mt-4 h-56 w-56 cursor-grab touch-none overflow-hidden rounded-2xl border-2 border-[var(--tcu-blue)] bg-[#0F172A] select-none active:cursor-grabbing"
                     onPointerDown={(e) => {
                       e.currentTarget.setPointerCapture(e.pointerId);
                       dragRef.current = {

@@ -326,8 +326,8 @@ export function AppShell({
                 "group relative flex items-center rounded-lg text-sm font-medium transition-colors",
                 isCompact ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2",
                 active
-                  ? "bg-[var(--tcu-navy)] text-white shadow-2xs"
-                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
+                  ? "bg-[var(--tcu-navy)] text-white shadow-[0_6px_16px_-8px_rgba(15,23,42,0.55)]"
+                  : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/80 hover:text-[var(--text-primary)]",
               )}
             >
               <Icon
@@ -372,9 +372,20 @@ export function AppShell({
             isCompact ? "justify-center" : "",
           )}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)] text-[11px] font-bold text-[var(--tcu-lime)]">
-            {getInitials(userDisplayName ?? userEmail)}
-          </span>
+          {userPhotoUrl ? (
+            <Image
+              src={userPhotoUrl}
+              alt={label}
+              width={32}
+              height={32}
+              unoptimized
+              className="h-8 w-8 shrink-0 rounded-lg object-cover ring-1 ring-[var(--border-subtle)]"
+            />
+          ) : (
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)] text-[11px] font-semibold text-white">
+              {getInitials(userDisplayName ?? userEmail)}
+            </span>
+          )}
           {!isCompact && (
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-semibold text-[var(--text-primary)]">
@@ -407,7 +418,7 @@ export function AppShell({
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[var(--border-subtle)] bg-white transition-[width] duration-200 lg:flex print:hidden",
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[#FCFBF9] transition-[width] duration-200 lg:flex print:hidden",
           sidebarCollapsed ? "w-[72px]" : "w-60",
         )}
       >
@@ -497,7 +508,7 @@ export function AppShell({
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-white/90 px-4 backdrop-blur-md lg:px-8 print:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[#F5F4F0]/80 px-4 backdrop-blur-md lg:px-8 print:hidden">
           <div className="flex flex-1 items-center gap-3">
             <button
               type="button"

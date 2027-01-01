@@ -2,22 +2,23 @@ import { cn } from "@/lib/utils/cn";
 
 type Tone = "neutral" | "blue" | "amber" | "orange" | "green" | "red";
 
+/* Harmonized muted-editorial tones matching Noir Alabaster surfaces */
 const TONE_CLASSES: Record<Tone, string> = {
-  neutral: "bg-slate-100 text-slate-700 border-slate-200",
-  blue: "bg-blue-50 text-blue-700 border-blue-200/80",
-  amber: "bg-amber-50 text-amber-800 border-amber-200/80",
-  orange: "bg-orange-50 text-orange-800 border-orange-200/80",
-  green: "bg-emerald-50 text-emerald-800 border-emerald-200/80",
-  red: "bg-rose-50 text-rose-700 border-rose-200/80",
+  neutral: "bg-[#EFECE6] text-[#4A4842] border-[#E0DBD0]",
+  blue: "bg-[#EBF2F7] text-[#25547E] border-[#C9DCEB]",
+  amber: "bg-[#F7F1E3] text-[#80602B] border-[#E5D4B0]",
+  orange: "bg-[#F8EFE8] text-[#8C4A22] border-[#E6CFC0]",
+  green: "bg-[#EAF3EF] text-[#265D4E] border-[#C5DDD3]",
+  red: "bg-[#F8ECEC] text-[#8C2F39] border-[#E6C7CA]",
 };
 
 const DOT_CLASSES: Record<Tone, string> = {
-  neutral: "bg-slate-400",
-  blue: "bg-blue-500",
-  amber: "bg-amber-500",
-  orange: "bg-orange-500",
-  green: "bg-emerald-500",
-  red: "bg-rose-500",
+  neutral: "bg-[#8A857C]",
+  blue: "bg-[#25547E]",
+  amber: "bg-[#A8844C]",
+  orange: "bg-[#B8632E]",
+  green: "bg-[#2E6F5E]",
+  red: "bg-[#A63D48]",
 };
 
 const STATUS_TONE_MAP: Record<string, Tone> = {
@@ -78,7 +79,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap tracking-tight",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap tracking-[-0.01em]",
         TONE_CLASSES[tone],
         className,
       )}
@@ -94,7 +95,7 @@ export function PriorityBadge({ priority, className }: { priority: string; class
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap tracking-tight",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium whitespace-nowrap tracking-[-0.01em]",
         TONE_CLASSES[tone],
         className,
       )}

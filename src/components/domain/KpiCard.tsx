@@ -30,8 +30,8 @@ export function BrandAvatar({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)]/8 font-semibold tracking-tight text-[var(--tcu-navy)]",
-        size === "sm" ? "h-8 w-8 text-xs" : "h-9 w-9 text-xs",
+        "inline-flex shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] font-semibold tracking-tight text-[var(--tcu-navy)]",
+        size === "sm" ? "h-8 w-8 text-[11px]" : "h-9 w-9 text-xs",
       )}
     >
       {getBrandMonogram(name, code)}
@@ -56,27 +56,35 @@ export function KpiCard({
   const content = (
     <div
       className={cn(
-        "group flex h-full flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-white p-4 shadow-2xs transition-all duration-150",
-        href ? "hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm" : "",
+        "group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white p-5 transition-all duration-200",
+        "shadow-[var(--shadow-card)]",
+        href ? "hover:-translate-y-0.5 hover:border-[var(--border-strong)] hover:shadow-[var(--shadow-card-hover)]" : "",
       )}
     >
+      {/* Subtle luxury top accent line on hover */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#0F172A] via-[#25547E] to-[#A8844C] opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      />
       <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-medium text-[var(--text-muted)]">{label}</span>
+        <span className="text-[12px] font-medium tracking-[-0.01em] text-[var(--text-muted)]">
+          {label}
+        </span>
         {icon ? (
-          <span className="rounded-lg bg-[var(--bg-subtle)] p-1.5 text-[var(--tcu-blue)] transition-colors group-hover:bg-[var(--tcu-navy)] group-hover:text-[var(--tcu-lime)]">
+          <span className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 text-[var(--tcu-blue)] transition-all duration-200 group-hover:border-[#0F172A] group-hover:bg-[#0F172A] group-hover:text-white">
             {icon}
           </span>
         ) : null}
       </div>
-      <div className="mt-3 flex items-baseline justify-between gap-2">
-        <div className="text-2xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums">
+      <div className="mt-4 flex items-baseline justify-between gap-2">
+        <div className="text-[28px] font-semibold leading-none tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">
           {value}
         </div>
         {href ? (
-          <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--tcu-blue)]" />
+          <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)] transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--tcu-blue)]" />
         ) : null}
       </div>
-      {hint ? <p className="mt-1.5 text-xs text-[var(--text-muted)]">{hint}</p> : null}
+      {hint ? <p className="mt-2.5 text-[11.5px] leading-snug text-[var(--text-muted)]">{hint}</p> : null}
     </div>
   );
 
@@ -84,7 +92,7 @@ export function KpiCard({
     return (
       <Link
         href={href}
-        className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+        className="block rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
       >
         {content}
       </Link>

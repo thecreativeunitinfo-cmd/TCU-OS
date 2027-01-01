@@ -34,7 +34,7 @@ export function TcuStackedMark({ size = 64 }: { size?: number }) {
         className="tcu-loader-layer absolute inset-[12%] rounded-xl bg-[#F06522]/90"
         style={{ "--shift-x": "1px", "--shift-y": "-1px", "--delay": "270ms" } as React.CSSProperties}
       />
-      <div className="relative z-10 overflow-hidden rounded-2xl shadow-lg ring-1 ring-[#00112C]/10">
+      <div className="relative z-10 overflow-hidden rounded-2xl shadow-lg ring-1 ring-[#0F172A]/10">
         <Image
           src="/brand/tcu-icon.png"
           alt="The Creative Unit"
@@ -78,7 +78,7 @@ export function TcuLoader({
         role="status"
         aria-live="polite"
       >
-        <span className="h-2 w-2 rounded-full bg-[#4D7C6F] ring-2 ring-[#132238]/15 tcu-loader-dot" />
+        <span className="h-2 w-2 rounded-full bg-[#A8844C] ring-2 ring-[#0F172A]/15 tcu-loader-dot" />
         <span>{label ?? (isSlow ? "Still loading on a slow connection…" : "Loading TCU-OS…")}</span>
       </div>
     );
@@ -101,8 +101,8 @@ export function TcuLoader({
         </p>
 
         {/* Indeterminate progress strip */}
-        <div className="mt-5 h-1 w-44 overflow-hidden rounded-full bg-[#e3e0d8]">
-          <div className="tcu-progress-bar h-full w-1/3 rounded-full bg-gradient-to-r from-[#132238] via-[#2B5B84] to-[#4D7C6F]" />
+        <div className="mt-5 h-1 w-44 overflow-hidden rounded-full bg-[#E6E2DA]">
+          <div className="tcu-progress-bar h-full w-1/3 rounded-full bg-gradient-to-r from-[#0F172A] via-[#25547E] to-[#A8844C]" />
         </div>
 
         {isSlow ? (

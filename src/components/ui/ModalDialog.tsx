@@ -35,7 +35,7 @@ export function ModalDialog({
       aria-labelledby="modal-title"
     >
       <div
-        className="fixed inset-0 bg-[#00112c]/35 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-[#0F172A]/40 backdrop-blur-[3px]"
         onClick={onClose}
         aria-hidden="true"
       />

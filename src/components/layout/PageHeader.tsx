@@ -13,18 +13,19 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-3.5 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {eyebrow ? (
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--tcu-blue)]">
+          <p className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--tcu-brass)]">
+            <span className="h-1 w-1 rounded-full bg-[var(--tcu-brass)]" aria-hidden="true" />
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-xl font-semibold tracking-[-0.02em] text-[var(--text-primary)] sm:text-2xl">
+        <h1 className="text-[22px] font-semibold tracking-[-0.03em] text-[var(--text-primary)] sm:text-[26px] sm:leading-tight">
           {title}
         </h1>
         {description ? (
-          <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
+          <p className="mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
             {description}
           </p>
         ) : null}

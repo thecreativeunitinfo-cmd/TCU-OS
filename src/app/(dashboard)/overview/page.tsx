@@ -57,13 +57,13 @@ const PIPELINE_STAGES: Array<{
   label: string;
   barClass: string;
 }> = [
-  { key: "PLANNED", label: "Planned", barClass: "bg-[#98A2B3]" },
-  { key: "IN_PRODUCTION", label: "In Production", barClass: "bg-[#2B5B84]" },
-  { key: "IN_REVIEW", label: "In Review", barClass: "bg-[#8C6A43]" },
-  { key: "APPROVED", label: "Approved", barClass: "bg-[#355C69]" },
-  { key: "READY_TO_PUBLISH", label: "Ready to Publish", barClass: "bg-[#132238]" },
-  { key: "PUBLISHED", label: "Published", barClass: "bg-[#4D7C6F]" },
-];
+    { key: "PLANNED", label: "Planned", barClass: "bg-[#A39E93]" },
+    { key: "IN_PRODUCTION", label: "In Production", barClass: "bg-[#25547E]" },
+    { key: "IN_REVIEW", label: "In Review", barClass: "bg-[#A8844C]" },
+    { key: "APPROVED", label: "Approved", barClass: "bg-[#346273]" },
+    { key: "READY_TO_PUBLISH", label: "Ready to Publish", barClass: "bg-[#0F172A]" },
+    { key: "PUBLISHED", label: "Published", barClass: "bg-[#2E6F5E]" },
+  ];
 
 async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
   let brands: BrandDoc[] = [];
@@ -279,7 +279,7 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
     .slice(0, 5);
 
   return (
-    <>
+    <div className="space-y-6 rounded-2xl border border-[var(--ice-border)] bg-gradient-to-br from-[var(--ice-bg)] via-[var(--ice-surface)] to-[var(--wine-soft)]/55 p-4 sm:p-5">
       {/* 4 Focused KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
@@ -330,17 +330,17 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         {/* Left 2/3: Action Queue + Upcoming Shoots & Scheduled Posts */}
         <div className="space-y-6 lg:col-span-2">
-          <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+          <section className="overflow-hidden rounded-xl border border-[var(--ice-border)] bg-white/95 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[var(--ice-border)] bg-[var(--ice-surface)] px-5 py-3.5">
               <div>
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">Action Queue</h2>
+                <h2 className="text-sm font-semibold text-[var(--wine)]">Action Queue</h2>
                 <p className="text-xs text-[var(--text-muted)]">
                   Items needing attention today across tasks, approvals, follow-ups, and invoices.
                 </p>
               </div>
               <Link
                 href="/account/notifications"
-                className="text-xs font-medium text-[var(--tcu-blue)] hover:underline"
+                className="text-xs font-semibold text-[var(--wine-muted)] hover:text-[var(--wine)] hover:underline"
               >
                 Notifications →
               </Link>
@@ -389,15 +389,15 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
           </section>
 
           <div className="grid gap-6 md:grid-cols-2">
-            <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+            <section className="overflow-hidden rounded-xl border border-[var(--ice-border)] bg-white/95 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-[var(--ice-border)] bg-[var(--ice-surface)] px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <Camera className="h-4 w-4 text-[var(--tcu-blue)]" />
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  <Camera className="h-4 w-4 text-[var(--ice-accent)]" />
+                  <h2 className="text-sm font-semibold text-[var(--wine)]">
                     Upcoming Shoots
                   </h2>
                 </div>
-                <Link href="/production/shoots" className="text-xs font-medium text-[var(--tcu-blue)] hover:underline">
+                <Link href="/production/shoots" className="text-xs font-semibold text-[var(--ice-accent)] hover:underline">
                   View all →
                 </Link>
               </div>
@@ -432,15 +432,15 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
               )}
             </section>
 
-            <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
-              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+            <section className="overflow-hidden rounded-xl border border-[var(--ice-border)] bg-white/95 shadow-2xs">
+              <div className="flex items-center justify-between border-b border-[var(--ice-border)] bg-[var(--ice-surface)] px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <Send className="h-4 w-4 text-[var(--tcu-blue)]" />
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  <Send className="h-4 w-4 text-[var(--wine-muted)]" />
+                  <h2 className="text-sm font-semibold text-[var(--wine)]">
                     Scheduled Posts
                   </h2>
                 </div>
-                <Link href="/production/publishing" className="text-xs font-medium text-[var(--tcu-blue)] hover:underline">
+                <Link href="/production/publishing" className="text-xs font-semibold text-[var(--ice-accent)] hover:underline">
                   View all →
                 </Link>
               </div>
@@ -478,12 +478,12 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
           </div>
 
           {/* Team & Org Chart Preview (Balanced 2-column grid in main area) */}
-          <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-5 py-3.5">
+          <section className="overflow-hidden rounded-xl border border-[var(--ice-border)] bg-white/95 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ice-border)] bg-[var(--ice-surface)] px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[var(--tcu-blue)]" />
+                <Users className="h-4 w-4 text-[var(--wine)]" />
                 <div>
-                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  <h2 className="text-sm font-semibold text-[var(--wine)]">
                     Team &amp; Org Chart
                   </h2>
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -493,7 +493,7 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
               </div>
               <Link
                 href="/people/team?tab=orgchart"
-                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--tcu-blue)] transition hover:border-[var(--border-strong)] hover:bg-white"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--wine-border)] bg-[var(--wine-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--wine)] transition hover:bg-white"
               >
                 Preview Org Chart ({teamMembers.length}) →
               </Link>
@@ -514,7 +514,7 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
                     className="tcu-card-interactive flex items-start justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 p-3.5"
                   >
                     <div className="flex min-w-0 items-start gap-3">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--tcu-navy)] text-[11px] font-bold text-white">
+                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--wine)] text-[11px] font-bold text-[var(--ice-bg)]">
                         {initials || "TC"}
                       </span>
                       <div className="min-w-0">
@@ -564,15 +564,15 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
 
         {/* Right 1/3: Content Pipeline + Client Brands */}
         <div className="space-y-6">
-          <section className="rounded-xl border border-[var(--border-subtle)] bg-white p-5 shadow-2xs">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+          <section className="rounded-xl border border-[var(--ice-border)] bg-white/95 p-5 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[var(--ice-border)] pb-3">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-[var(--tcu-blue)]" />
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                <FileText className="h-4 w-4 text-[var(--wine)]" />
+                <h2 className="text-sm font-semibold text-[var(--wine)]">
                   Content Pipeline
                 </h2>
               </div>
-              <Link href="/content" className="text-xs font-medium text-[var(--tcu-blue)] hover:underline">
+              <Link href="/content" className="text-xs font-semibold text-[var(--ice-accent)] hover:underline">
                 Board →
               </Link>
             </div>
@@ -626,10 +626,10 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white shadow-2xs">
-            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">Client Brands</h2>
-              <Link href="/brands" className="text-xs font-medium text-[var(--tcu-blue)] hover:underline">
+          <section className="overflow-hidden rounded-xl border border-[var(--ice-border)] bg-white/95 shadow-2xs">
+            <div className="flex items-center justify-between border-b border-[var(--ice-border)] bg-[var(--ice-surface)] px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-[var(--wine)]">Client Brands</h2>
+              <Link href="/brands" className="text-xs font-semibold text-[var(--ice-accent)] hover:underline">
                 All ({brands.length}) →
               </Link>
             </div>
@@ -672,7 +672,7 @@ async function OverviewLiveWorkspace({ ctx }: { ctx: OverviewSession }) {
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -712,28 +712,28 @@ export default async function OverviewPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/people/team?tab=orgchart"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--ice-border)] bg-[var(--ice-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ice-accent)] transition hover:bg-[var(--ice-bg)]"
             >
-              <Users className="h-3.5 w-3.5 text-[var(--tcu-blue)]" />
+              <Users className="h-3.5 w-3.5" />
               Org Chart
             </Link>
             <Link
               href="/content?new=1"
-              className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+              className="inline-flex items-center rounded-lg border border-[var(--ice-border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--ice-surface)]"
             >
               + New Content
             </Link>
             {canCreateInvoice && (
               <Link
                 href="/finance"
-                className="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--bg-subtle)]"
+                className="inline-flex items-center rounded-lg border border-[var(--ice-border)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition hover:bg-[var(--ice-surface)]"
               >
                 Finance
               </Link>
             )}
             <Link
               href="/brands"
-              className="inline-flex items-center rounded-lg bg-[var(--tcu-navy)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)]"
+              className="inline-flex items-center rounded-lg bg-[var(--wine)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--wine-hover)]"
             >
               Brands
             </Link>

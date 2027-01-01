@@ -41,7 +41,7 @@ export function AuthCard({
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#00112c]/85 via-[#00112c]/60 to-[#0466d1]/25"
+        className="absolute inset-0 bg-gradient-to-br from-[#0F172A]/90 via-[#0F172A]/68 to-[#25547E]/30"
       />
 
       {/* Floating split-screen card */}
@@ -101,7 +101,7 @@ export function AuthCard({
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-[#00112c] via-[#00112c]/45 to-[#00112c]/65"
+            className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/50 to-[#0F172A]/70"
           />
 
           <div className="relative z-10 flex items-center justify-end p-8">

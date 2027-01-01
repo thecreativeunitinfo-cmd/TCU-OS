@@ -24,7 +24,7 @@ export function RouteTransitionShell({ children }: { children: ReactNode }) {
           className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-transparent"
           aria-hidden="true"
         >
-          <div className="tcu-progress-bar h-full w-1/3 bg-gradient-to-r from-[#132238] via-[#2B5B84] to-[#4D7C6F]" />
+          <div className="tcu-progress-bar h-full w-1/3 bg-gradient-to-r from-[#0F172A] via-[#25547E] to-[#A8844C]" />
         </div>
       ) : null}
       <div key={pathname} className="animate-tcu-in">

@@ -19,11 +19,11 @@ export default function NotFound() {
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[var(--bg-canvas)] px-4 py-12 text-center">
       {/* Subtle animated ambient glows echoing TCU brand accents */}
       <div
-        className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#2B5B84]/10 blur-3xl animate-tcu-float"
+        className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#25547E]/10 blur-3xl animate-tcu-float"
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-[#4D7C6F]/12 blur-3xl animate-tcu-float"
+        className="pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full bg-[#A8844C]/12 blur-3xl animate-tcu-float"
         style={{ animationDelay: "1.4s" }}
         aria-hidden="true"
       />
@@ -33,12 +33,12 @@ export default function NotFound() {
           <TcuStackedMark size={64} />
         </div>
 
-        <div className="mt-6 text-6xl font-extrabold tracking-tighter text-[#00112C]/12 select-none">
+        <div className="mt-6 text-6xl font-extrabold tracking-tighter text-[#0F172A]/12 select-none">
           404
         </div>
 
         <div className="-mt-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-xs font-semibold text-[var(--tcu-blue)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#4D7C6F] ring-2 ring-[#132238]/15 tcu-loader-dot" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#A8844C] ring-2 ring-[#0F172A]/15 tcu-loader-dot" />
           Route moved or not found
         </div>
 
