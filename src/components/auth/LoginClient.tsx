@@ -11,6 +11,7 @@ import {
 } from "firebase/auth";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { toFriendlyErrorMessage } from "@/lib/api/friendly-errors";
 import { getFirebaseClientServices } from "@/lib/firebase-client/client";
 import {
   ApprovalRequiredError,
@@ -20,24 +21,7 @@ import {
 type LoginMode = "signin" | "forgot";
 
 function formatAuthError(err: unknown, fallback: string): string {
-  const code = (err as { code?: string })?.code;
-  if (
-    code === "auth/invalid-credential" ||
-    code === "auth/wrong-password" ||
-    code === "auth/user-not-found"
-  ) {
-    return "Invalid email or password. If you haven't created an account yet, click \"Create your account\" below.";
-  }
-  if (code === "auth/too-many-requests") {
-    return "Too many failed attempts. Please wait a few minutes or use Forgot password.";
-  }
-  if (code === "auth/popup-closed-by-user") {
-    return "Google sign-in popup was closed before completing.";
-  }
-  if (code === "auth/unauthorized-domain") {
-    return "This domain is not yet added to Firebase Auth Authorized Domains.";
-  }
-  return err instanceof Error ? err.message : fallback;
+  return toFriendlyErrorMessage(err, fallback);
 }
 
 function GoogleMark() {

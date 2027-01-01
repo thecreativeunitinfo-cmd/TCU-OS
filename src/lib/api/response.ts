@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { toFriendlyErrorMessage } from "@/lib/api/friendly-errors";
 
 export type ApiErrorCode =
   | "BAD_REQUEST"
@@ -63,13 +64,18 @@ export function apiError(
 
 export function handleApiError(err: unknown) {
   if (err instanceof AppError) {
-    return apiError(err.status, err.code, err.message, err.details ?? []);
+    return apiError(
+      err.status,
+      err.code,
+      toFriendlyErrorMessage(err.message, err.message),
+      err.details ?? [],
+    );
   }
   if (err instanceof ZodError) {
     return apiError(
       422,
       "VALIDATION_ERROR",
-      "Request validation failed.",
+      "Please double-check the highlighted fields and try again.",
       err.issues.map((issue) => ({
         path: issue.path.join("."),
         message: issue.message,
@@ -77,5 +83,9 @@ export function handleApiError(err: unknown) {
     );
   }
   console.error("[API_ERROR]", err);
-  return apiError(500, "INTERNAL_ERROR", "An unexpected server error occurred.");
+  return apiError(
+    500,
+    "INTERNAL_ERROR",
+    toFriendlyErrorMessage(err, "Something didn't go through right now. Please try again in a moment."),
+  );
 }
