@@ -2,7 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Edit3, MailPlus, Network, ShieldCheck, UserPlus, X } from "lucide-react";
+import { Check, Edit3, MailPlus, Network, Plus, ShieldCheck, Trash2, UserPlus, X } from "lucide-react";
 import { DataTable, type ColumnDef } from "@/components/data-table/DataTable";
 import { FilterBar } from "@/components/data-table/FilterBar";
 import { DateTimeDisplay } from "@/components/domain/DisplayFormatters";
@@ -17,6 +17,8 @@ import {
   ROLES,
   formatRoleLabel,
   type AccessRequestDoc,
+  type CustomRoleDoc,
+  type CustomRolePermissions,
   type EmploymentType,
   type InvitationDoc,
   type MemberDoc,
@@ -27,6 +29,7 @@ export function TeamDirectoryClient({
   initialMembers,
   initialInvitations,
   initialAccessRequests = [],
+  initialCustomRoles = [],
   canInvite,
   canUpdate = false,
   currentUid,
@@ -36,20 +39,48 @@ export function TeamDirectoryClient({
   initialMembers: MemberDoc[];
   initialInvitations: InvitationDoc[];
   initialAccessRequests?: AccessRequestDoc[];
+  initialCustomRoles?: CustomRoleDoc[];
   canInvite: boolean;
   canUpdate?: boolean;
   currentUid?: string;
-  initialTab?: "members" | "orgchart" | "invitations" | "requests";
+  initialTab?: "members" | "orgchart" | "invitations" | "requests" | "roles";
   openInviteByDefault?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"members" | "orgchart" | "invitations" | "requests">(
-    initialTab,
-  );
+  const [activeTab, setActiveTab] = useState<
+    "members" | "orgchart" | "invitations" | "requests" | "roles"
+  >(initialTab);
+  const [customRoles, setCustomRoles] = useState<CustomRoleDoc[]>(initialCustomRoles);
+  const [createRoleOpen, setCreateRoleOpen] = useState(false);
+  const [newRoleLabel, setNewRoleLabel] = useState("");
+  const [newRoleDesc, setNewRoleDesc] = useState("");
+  const [newRolePerms, setNewRolePerms] = useState<CustomRolePermissions>({
+    brandsManage: false,
+    contentManage: true,
+    financeRead: false,
+    financeWrite: false,
+    teamManage: false,
+    allBrands: true,
+  });
+  const [roleSubmitting, setRoleSubmitting] = useState(false);
+  const [roleError, setRoleError] = useState<string | null>(null);
   const [accessRequests, setAccessRequests] = useState<AccessRequestDoc[]>(initialAccessRequests);
   const [requestBusyId, setRequestBusyId] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [approvalDrafts, setApprovalDrafts] = useState<
+    Record<string, { role: Role; employmentType: EmploymentType; designation: string }>
+  >({});
   const pendingRequestCount = accessRequests.filter((r) => r.status === "PENDING").length;
+
+  function getApprovalDraft(req: AccessRequestDoc) {
+    return (
+      approvalDrafts[req.id] ?? {
+        role: req.requestedRole === "VIEWER" ? "UI_UX_GRAPHIC_DESIGNER" : req.requestedRole,
+        employmentType: req.employmentType,
+        designation: req.designation ?? "",
+      }
+    );
+  }
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
   const [employmentFilter, setEmploymentFilter] = useState<"ALL" | EmploymentType>("ALL");
@@ -252,14 +283,76 @@ export function TeamDirectoryClient({
     }
   }
 
-  async function handleRequestDecision(requestId: string, decision: "APPROVE" | "REJECT") {
+  async function handleCreateRole(e: FormEvent) {
+    e.preventDefault();
+    setRoleSubmitting(true);
+    setRoleError(null);
+    try {
+      const res = await fetch("/api/v1/people/roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: newRoleLabel.trim(),
+          ...(newRoleDesc.trim() ? { description: newRoleDesc.trim() } : {}),
+          permissions: newRolePerms,
+        }),
+      });
+      const payload = (await res.json()) as {
+        data?: CustomRoleDoc;
+        error?: { message?: string };
+      };
+      if (!res.ok || !payload.data) {
+        throw new Error(payload.error?.message || "Could not create role.");
+      }
+      setCustomRoles((prev) => [...prev, payload.data!]);
+      setCreateRoleOpen(false);
+      setNewRoleLabel("");
+      setNewRoleDesc("");
+      setNewRolePerms({
+        brandsManage: false,
+        contentManage: true,
+        financeRead: false,
+        financeWrite: false,
+        teamManage: false,
+        allBrands: true,
+      });
+    } catch (err) {
+      setRoleError(err instanceof Error ? err.message : "Could not create role.");
+    } finally {
+      setRoleSubmitting(false);
+    }
+  }
+
+  async function handleDeleteRole(roleId: string) {
+    try {
+      const res = await fetch(`/api/v1/people/roles/${roleId}`, { method: "DELETE" });
+      if (res.ok) {
+        setCustomRoles((prev) => prev.filter((r) => r.id !== roleId));
+      }
+    } catch {
+      // non-fatal
+    }
+  }
+
+  async function handleRequestDecision(request: AccessRequestDoc, decision: "APPROVE" | "REJECT") {
+    const requestId = request.id;
+    const draft = getApprovalDraft(request);
     setRequestBusyId(requestId);
     setRequestError(null);
     try {
       const res = await fetch(`/api/v1/people/access-requests/${requestId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify(
+          decision === "APPROVE"
+            ? {
+                decision,
+                role: draft.role,
+                employmentType: draft.employmentType,
+                ...(draft.designation.trim() ? { designation: draft.designation.trim() } : {}),
+              }
+            : { decision },
+        ),
       });
       const payload = (await res.json()) as { error?: { message?: string } };
       if (!res.ok) {
@@ -482,11 +575,23 @@ export function TeamDirectoryClient({
           >
               Invitations ({initialInvitations.length})
             </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("roles")}
+              className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2 text-xs font-semibold transition-colors ${
+                activeTab === "roles"
+                  ? "border-[var(--tcu-blue)] text-[var(--tcu-navy)]"
+                  : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Roles ({PRIMARY_TCU_ROLES.length + customRoles.length})
+            </button>
           </>
         ) : null}
       </div>
 
-      {activeTab !== "requests" ? (
+      {activeTab !== "requests" && activeTab !== "roles" ? (
       <FilterBar
         searchValue={search}
         onSearchChange={setSearch}
@@ -559,66 +664,229 @@ export function TeamDirectoryClient({
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
-              {accessRequests.map((req) => (
+              {accessRequests.map((req) => {
+                const draft = getApprovalDraft(req);
+                return (
                 <div
                   key={req.id}
-                  className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-4"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-[var(--text-primary)]">
-                        {req.displayName}
-                      </span>
-                      <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                          req.status === "PENDING"
-                            ? "border-amber-200 bg-amber-50 text-amber-800"
-                            : req.status === "APPROVED"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                              : "border-rose-200 bg-rose-50 text-rose-700"
-                        }`}
-                      >
-                        {req.status}
-                      </span>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-[var(--text-primary)]">
+                          {req.displayName}
+                        </span>
+                        <span
+                          className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                            req.status === "PENDING"
+                              ? "border-[#E5D4B0] bg-[#F7F1E3] text-[#80602B]"
+                              : req.status === "APPROVED"
+                                ? "border-[#C5DDD3] bg-[#EAF3EF] text-[#265D4E]"
+                                : "border-[#E6C7CA] bg-[#F8ECEC] text-[#8C2F39]"
+                          }`}
+                        >
+                          {req.status}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
+                        <span>{req.email}</span>
+                        {req.phone ? <span className="tabular-nums">{req.phone}</span> : null}
+                      </div>
+                      <div className="mt-1 text-[11px] text-[var(--text-muted)]">
+                        Requested <DateTimeDisplay value={req.createdAt} />
+                      </div>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--text-secondary)]">
-                      <span>{req.email}</span>
-                      {req.phone ? <span className="tabular-nums">{req.phone}</span> : null}
-                      <span>{req.designation || formatRoleLabel(req.requestedRole)}</span>
-                      <span className="text-[var(--text-muted)]">
-                        {req.employmentType === "IN_HOUSE"
-                          ? "In-House"
-                          : req.employmentType === "INTERN"
-                            ? "Intern"
-                            : "Freelance"}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-[11px] text-[var(--text-muted)]">
-                      Requested <DateTimeDisplay value={req.createdAt} />
-                    </div>
+                    {req.status === "PENDING" ? (
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={requestBusyId === req.id}
+                          onClick={() => handleRequestDecision(req, "APPROVE")}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--tcu-navy)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          disabled={requestBusyId === req.id}
+                          onClick={() => handleRequestDecision(req, "REJECT")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E6C7CA] bg-white px-3 py-1.5 text-xs font-medium text-[#8C2F39] transition hover:bg-[#F8ECEC] disabled:opacity-60"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          Reject
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                   {req.status === "PENDING" ? (
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={requestBusyId === req.id}
-                        onClick={() => handleRequestDecision(req.id, "APPROVE")}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[var(--tcu-navy)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
-                      >
-                        <Check className="h-3.5 w-3.5" />
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={requestBusyId === req.id}
-                        onClick={() => handleRequestDecision(req.id, "REJECT")}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                        Reject
-                      </button>
+                    <div className="grid gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3 sm:grid-cols-3">
+                      <label className="block">
+                        <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-muted)]">
+                          Role (set by Admin)
+                        </span>
+                        <select
+                          value={draft.role}
+                          onChange={(e) =>
+                            setApprovalDrafts((prev) => ({
+                              ...prev,
+                              [req.id]: { ...draft, role: e.target.value as Role },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--focus-ring)] focus:outline-none"
+                        >
+                          {PRIMARY_TCU_ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {formatRoleLabel(r)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-muted)]">
+                          Type
+                        </span>
+                        <select
+                          value={draft.employmentType}
+                          onChange={(e) =>
+                            setApprovalDrafts((prev) => ({
+                              ...prev,
+                              [req.id]: {
+                                ...draft,
+                                employmentType: e.target.value as EmploymentType,
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--focus-ring)] focus:outline-none"
+                        >
+                          {EMPLOYMENT_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {t === "IN_HOUSE"
+                                ? "In-House"
+                                : t === "INTERN"
+                                  ? "Intern"
+                                  : "Freelance"}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[10.5px] font-medium text-[var(--text-muted)]">
+                          Designation (optional)
+                        </span>
+                        <input
+                          type="text"
+                          value={draft.designation}
+                          onChange={(e) =>
+                            setApprovalDrafts((prev) => ({
+                              ...prev,
+                              [req.id]: { ...draft, designation: e.target.value },
+                            }))
+                          }
+                          placeholder="e.g. Graphic Designer"
+                          className="w-full rounded-lg border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--focus-ring)] focus:outline-none"
+                        />
+                      </label>
                     </div>
                   ) : null}
+                </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : activeTab === "roles" ? (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-[var(--shadow-card)]">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                Custom Roles ({customRoles.length})
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                Create custom roles with tailored permissions for your studio team.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setRoleError(null);
+                setCreateRoleOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--tcu-navy)] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--tcu-navy-hover)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create Role
+            </button>
+          </div>
+
+          {customRoles.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[var(--border-strong)] bg-white px-6 py-10 text-center text-xs text-[var(--text-muted)]">
+              No custom roles created yet. Click <strong>Create Role</strong> to define your first
+              custom role.
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {customRoles.map((r) => (
+                <div
+                  key={r.id}
+                  className="tcu-card-interactive flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-white p-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-[var(--text-primary)]">
+                          {r.label}
+                        </div>
+                        <div className="font-mono text-[10px] text-[var(--text-muted)]">
+                          {r.key}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${r.label}`}
+                        onClick={() => handleDeleteRole(r.id)}
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[#F8ECEC] hover:text-[#8C2F39]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    {r.description ? (
+                      <p className="mt-2 text-xs text-[var(--text-secondary)]">{r.description}</p>
+                    ) : null}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1 border-t border-[var(--border-subtle)] pt-2.5">
+                    {r.permissions.brandsManage ? (
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                        Brands
+                      </span>
+                    ) : null}
+                    {r.permissions.contentManage ? (
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                        Content &amp; Ops
+                      </span>
+                    ) : null}
+                    {r.permissions.financeRead ? (
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                        Finance View
+                      </span>
+                    ) : null}
+                    {r.permissions.financeWrite ? (
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                        Finance Edit
+                      </span>
+                    ) : null}
+                    {r.permissions.teamManage ? (
+                      <span className="rounded-full bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
+                        Team Admin
+                      </span>
+                    ) : null}
+                    {r.permissions.allBrands ? (
+                      <span className="rounded-full bg-[#EAF3EF] px-2 py-0.5 text-[10px] font-medium text-[#265D4E]">
+                        All Brands
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               ))}
             </div>
@@ -1107,6 +1375,97 @@ export function TeamDirectoryClient({
               className="rounded-lg bg-[var(--tcu-navy)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
             >
               {addUserSubmitting ? "Creating..." : "Create User"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      <ModalDialog
+        open={createRoleOpen}
+        title="Create Custom Role"
+        description="Define a new role name and choose what members with this role can access."
+        onClose={() => setCreateRoleOpen(false)}
+      >
+        <form onSubmit={handleCreateRole} className="space-y-4">
+          {roleError ? (
+            <div className="rounded-lg border border-[#E6C7CA] bg-[#F8ECEC] px-3 py-2 text-xs text-[#8C2F39]">
+              {roleError}
+            </div>
+          ) : null}
+
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-primary)]">
+              Role Name
+            </label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              value={newRoleLabel}
+              onChange={(e) => setNewRoleLabel(e.target.value)}
+              placeholder="e.g. Video Editor, Account Lead"
+              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[var(--text-primary)]">
+              Description (optional)
+            </label>
+            <input
+              type="text"
+              value={newRoleDesc}
+              onChange={(e) => setNewRoleDesc(e.target.value)}
+              placeholder="Short summary of responsibilities"
+              className="mt-1 w-full rounded-lg border border-[var(--border-strong)] px-3 py-2 text-sm focus:border-[var(--focus-ring)] focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Permissions
+            </p>
+            {(
+              [
+                ["contentManage", "Content, Shoots, Tasks & Publishing"],
+                ["brandsManage", "Create & Edit Brands"],
+                ["allBrands", "Access All Brands (otherwise assigned only)"],
+                ["financeRead", "View Invoices & Reports"],
+                ["financeWrite", "Create & Manage Invoices / Expenses"],
+                ["teamManage", "Manage Team, Roles & Approvals"],
+              ] as const
+            ).map(([key, label]) => (
+              <label
+                key={key}
+                className="flex cursor-pointer items-center justify-between gap-2 text-xs text-[var(--text-primary)]"
+              >
+                <span>{label}</span>
+                <input
+                  type="checkbox"
+                  checked={newRolePerms[key]}
+                  onChange={(e) =>
+                    setNewRolePerms((prev) => ({ ...prev, [key]: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-[var(--border-strong)] accent-[var(--tcu-navy)]"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+            <button
+              type="button"
+              onClick={() => setCreateRoleOpen(false)}
+              className="rounded-lg border border-[var(--border-strong)] bg-white px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={roleSubmitting}
+              className="rounded-lg bg-[var(--tcu-navy)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--tcu-navy-hover)] disabled:opacity-60"
+            >
+              {roleSubmitting ? "Creating..." : "Create Role"}
             </button>
           </div>
         </form>

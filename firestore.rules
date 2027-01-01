@@ -83,6 +83,11 @@ service cloud.firestore {
         allow read, write: if false;
       }
 
+      match /customRoles/{roleId} {
+        allow read: if isActiveMember(orgId);
+        allow write: if false;
+      }
+
       // Connect team messages: active members can subscribe in real time to
       // public channels or their own 1-on-1 DMs; writes remain server-only.
       match /messages/{messageId} {

@@ -615,6 +615,28 @@ export interface AccessRequestDoc {
   updatedAt: string;
 }
 
+export interface CustomRolePermissions {
+  brandsManage: boolean;
+  contentManage: boolean;
+  financeRead: boolean;
+  financeWrite: boolean;
+  teamManage: boolean;
+  allBrands: boolean;
+}
+
+export interface CustomRoleDoc {
+  id: string;
+  organizationId: string;
+  key: string;
+  label: string;
+  description?: string;
+  permissions: CustomRolePermissions;
+  createdByUid: string;
+  schemaVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface BrandDoc {
   id: string;
   organizationId: string;

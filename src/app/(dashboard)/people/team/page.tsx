@@ -4,7 +4,12 @@ import { isAuthTemporarilyDisabled } from "@/server/auth/auth-flag";
 import { requireSession } from "@/server/auth/session";
 import { orgCollection } from "@/server/firebase-admin/admin";
 import { canAccessRecord } from "@/server/permissions/rbac";
-import type { AccessRequestDoc, InvitationDoc, MemberDoc } from "@/types/domain";
+import type {
+  AccessRequestDoc,
+  CustomRoleDoc,
+  InvitationDoc,
+  MemberDoc,
+} from "@/types/domain";
 
 const TeamDirectoryClient = nextDynamic(
   () => import("@/features/team/components/TeamDirectoryClient").then((m) => m.TeamDirectoryClient),
@@ -25,22 +30,28 @@ export default async function TeamPage({
   const initialTab =
     sp.tab === "requests" && canInvite
       ? "requests"
-      : sp.tab === "orgchart" || !canReadAdminList
-        ? "orgchart"
-        : "members";
+      : sp.tab === "roles" && canInvite
+        ? "roles"
+        : sp.tab === "orgchart" || !canReadAdminList
+          ? "orgchart"
+          : "members";
 
   let members: MemberDoc[] = [ctx.member];
   let invitations: InvitationDoc[] = [];
   let accessRequests: AccessRequestDoc[] = [];
+  let customRoles: CustomRoleDoc[] = [];
 
   try {
-    const [memberSnap, inviteSnap, requestSnap] = await Promise.all([
+    const [memberSnap, inviteSnap, requestSnap, rolesSnap] = await Promise.all([
       orgCollection("members", ctx.orgId).orderBy("displayName", "asc").get(),
       canInvite
         ? orgCollection("invitations", ctx.orgId).orderBy("createdAt", "desc").get()
         : Promise.resolve(null),
       canInvite
         ? orgCollection("accessRequests", ctx.orgId).orderBy("createdAt", "desc").get()
+        : Promise.resolve(null),
+      canInvite
+        ? orgCollection("customRoles", ctx.orgId).orderBy("label", "asc").get()
         : Promise.resolve(null),
     ]);
     if (!memberSnap.empty) {
@@ -51,6 +62,9 @@ export default async function TeamPage({
     }
     if (requestSnap && !requestSnap.empty) {
       accessRequests = requestSnap.docs.map((d) => d.data() as AccessRequestDoc);
+    }
+    if (rolesSnap && !rolesSnap.empty) {
+      customRoles = rolesSnap.docs.map((d) => d.data() as CustomRoleDoc);
     }
   } catch (err) {
     if (!isAuthTemporarilyDisabled()) {
@@ -63,6 +77,7 @@ export default async function TeamPage({
       initialMembers={members}
       initialInvitations={invitations}
       initialAccessRequests={accessRequests}
+      initialCustomRoles={customRoles}
       canInvite={canInvite}
       canUpdate={canUpdate}
       currentUid={ctx.uid}

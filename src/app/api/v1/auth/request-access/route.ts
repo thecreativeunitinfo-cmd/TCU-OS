@@ -5,8 +5,6 @@ import { createNotifications } from "@/features/notifications/services/notificat
 import { getAdminAuth, getOrgId, orgCollection, orgSubDoc } from "@/server/firebase-admin/admin";
 import {
   CURRENT_SCHEMA_VERSION,
-  EMPLOYMENT_TYPES,
-  ROLES,
   type AccessRequestDoc,
   type MemberDoc,
 } from "@/types/domain";
@@ -17,8 +15,6 @@ const accessRequestSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters.").max(128).optional(),
   phone: z.string().trim().max(30).optional(),
   designation: z.string().trim().max(100).optional(),
-  requestedRole: z.enum(ROLES).default("UI_UX_GRAPHIC_DESIGNER"),
-  employmentType: z.enum(EMPLOYMENT_TYPES).default("IN_HOUSE"),
   note: z.string().trim().max(400).optional(),
   idToken: z.string().min(10).optional(),
 });
@@ -85,8 +81,6 @@ export async function POST(req: NextRequest) {
         displayName: input.displayName,
         ...(input.phone ? { phone: input.phone } : {}),
         ...(input.designation ? { designation: input.designation } : {}),
-        requestedRole: input.requestedRole,
-        employmentType: input.employmentType,
         ...(input.note ? { note: input.note } : {}),
         updatedAt: nowIso,
       });
@@ -102,8 +96,9 @@ export async function POST(req: NextRequest) {
       displayName: input.displayName,
       ...(input.phone ? { phone: input.phone } : {}),
       ...(input.designation ? { designation: input.designation } : {}),
-      requestedRole: input.requestedRole,
-      employmentType: input.employmentType,
+      // Default placeholders until an Admin assigns RBAC role & employment type on approval
+      requestedRole: "VIEWER",
+      employmentType: "IN_HOUSE",
       ...(input.note ? { note: input.note } : {}),
       status: "PENDING",
       schemaVersion: CURRENT_SCHEMA_VERSION,

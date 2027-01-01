@@ -6,18 +6,12 @@ import { CheckCircle2, Mail, Phone, User } from "lucide-react";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { toFriendlyErrorMessage } from "@/lib/api/friendly-errors";
 import { getFirebaseClientServices } from "@/lib/firebase-client/client";
 import {
   ApprovalRequiredError,
   exchangeTokenForSession,
 } from "@/lib/firebase-client/session-exchange";
-import {
-  EMPLOYMENT_TYPES,
-  PRIMARY_TCU_ROLES,
-  formatRoleLabel,
-  type EmploymentType,
-  type Role,
-} from "@/types/domain";
 
 export function SignupClient({
   initialEmail = "",
@@ -29,9 +23,7 @@ export function SignupClient({
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState(initialEmail);
   const [phone, setPhone] = useState("");
-  const [designation, setDesignation] = useState("");
-  const [requestedRole, setRequestedRole] = useState<Role>("UI_UX_GRAPHIC_DESIGNER");
-  const [employmentType, setEmploymentType] = useState<EmploymentType>("IN_HOUSE");
+  const [jobRole, setJobRole] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +49,7 @@ export function SignupClient({
           email: email.trim(),
           password,
           ...(phone.trim() ? { phone: phone.trim() } : {}),
-          ...(designation.trim() ? { designation: designation.trim() } : {}),
-          requestedRole,
-          employmentType,
+          ...(jobRole.trim() ? { designation: jobRole.trim() } : {}),
         }),
       });
 
@@ -72,7 +62,9 @@ export function SignupClient({
 
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit request.");
+      setError(
+        toFriendlyErrorMessage(err, "We couldn't submit your request right now. Please try again."),
+      );
     } finally {
       setLoading(false);
     }
@@ -106,9 +98,7 @@ export function SignupClient({
             (credential.user.email?.split("@")[0] ?? "Team Member"),
           email: credential.user.email || email.trim(),
           ...(phone.trim() ? { phone: phone.trim() } : {}),
-          ...(designation.trim() ? { designation: designation.trim() } : {}),
-          requestedRole,
-          employmentType,
+          ...(jobRole.trim() ? { designation: jobRole.trim() } : {}),
         }),
       });
       const payload = (await res.json()) as { error?: { message?: string } };
@@ -118,7 +108,9 @@ export function SignupClient({
       setEmail(credential.user.email || email);
       setSubmitted(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Google request failed.");
+      setError(
+        toFriendlyErrorMessage(err, "Google sign-in couldn't be completed. Please try again."),
+      );
     } finally {
       setLoading(false);
     }
@@ -131,14 +123,14 @@ export function SignupClient({
         subtitle="Your details have been submitted to The Creative Unit Admins."
         error={null}
       >
-        <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-center">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600" />
-          <p className="mt-2 text-sm font-semibold text-emerald-950">
+        <div className="mt-5 rounded-xl border border-[#C5DDD3] bg-[#EAF3EF] p-4 text-center">
+          <CheckCircle2 className="mx-auto h-8 w-8 text-[#2E6F5E]" />
+          <p className="mt-2 text-sm font-semibold text-[#0F172A]">
             Access request sent
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-emerald-900">
-            We notified the Owners/Admins about <strong>{email}</strong>. Once approved, you can
-            sign in and access TCU-OS.
+          <p className="mt-1 text-xs leading-relaxed text-[#4A4842]">
+            We notified the Admins about <strong>{email}</strong>. An Admin will assign your role
+            and approve your access — until then, no workspace data is accessible.
           </p>
         </div>
         <div className="mt-5 text-center">
@@ -158,17 +150,17 @@ export function SignupClient({
       title="Request Access"
       subtitle={
         approvalRequired
-          ? "Your account isn't approved yet. Submit your details for Admin approval."
-          : "Submit your details — an Owner or Admin must approve before you can sign in."
+          ? "Your account isn't approved yet. Submit your details for Admin review."
+          : "Enter your details below — an Admin will assign your role and approve access."
       }
       error={error}
       notice={
         approvalRequired
-          ? "We couldn't find an approved member profile for this login. Complete the form below so an Admin can approve your access."
+          ? "We couldn't find an approved member profile for this login. Complete the form below so an Admin can review and approve your access."
           : null
       }
     >
-      <form onSubmit={handleRequestAccess} className="mt-4 space-y-2.5">
+      <form onSubmit={handleRequestAccess} className="mt-4 space-y-3">
         <div>
           <label
             htmlFor="displayName"
@@ -189,7 +181,7 @@ export function SignupClient({
               autoComplete="name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="your full name"
+              placeholder="Your full name"
               className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-2 pr-4 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
             />
           </div>
@@ -245,62 +237,19 @@ export function SignupClient({
           </div>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="role"
-              className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
-            >
-              Role
-            </label>
-            <select
-              id="role"
-              value={requestedRole}
-              onChange={(e) => setRequestedRole(e.target.value as Role)}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
-            >
-              {PRIMARY_TCU_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {formatRoleLabel(r)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label
-              htmlFor="employment"
-              className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
-            >
-              Type
-            </label>
-            <select
-              id="employment"
-              value={employmentType}
-              onChange={(e) => setEmploymentType(e.target.value as EmploymentType)}
-              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
-            >
-              {EMPLOYMENT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t === "IN_HOUSE" ? "In-House" : t === "INTERN" ? "Intern" : "Freelance"}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
         <div>
           <label
-            htmlFor="designation"
+            htmlFor="jobRole"
             className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
           >
-            Designation (optional)
+            Job role (optional)
           </label>
           <input
-            id="designation"
+            id="jobRole"
             type="text"
-            value={designation}
-            onChange={(e) => setDesignation(e.target.value)}
-            placeholder="e.g. Graphic Designer, Full Stack Intern"
+            value={jobRole}
+            onChange={(e) => setJobRole(e.target.value)}
+            placeholder="e.g. Video Editor, Social Media Manager"
             className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--focus-ring)] focus:bg-white focus:outline-none"
           />
         </div>
